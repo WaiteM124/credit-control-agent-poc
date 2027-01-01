@@ -48,8 +48,7 @@ python -m ruff check .
 python -m ruff format --check .
 python -m mypy src
 python -m pytest -q
-$env:PYTHONPATH = "."
-python evals/run_offline.py
+python -m evals.run_offline
 ```
 
 ## Evaluation
@@ -82,10 +81,9 @@ make eval-dev          # Development split for tuning
 make acceptance        # Exit 0=pass, 1=fail, 2=inconclusive
 
 # Windows PowerShell
-$env:PYTHONPATH = "."
-python evals/run_offline.py
-python evals/run_offline.py --split dev
-python evals/acceptance.py
+python -m evals.run_offline
+python -m evals.run_offline --split dev
+python -m evals.acceptance --report evals\reports\latest.json
 ```
 
 ### Failure drill
@@ -96,13 +94,14 @@ make acceptance ARGS='--drill-degrade-fraction 0.1'     # Degrade 10% of cases
 make acceptance ARGS='--drill-force-hard-fail'          # Force safety gate fail
 
 # Windows PowerShell
-python evals/acceptance.py --drill-degrade-fraction 0.1
-python evals/acceptance.py --drill-force-hard-fail
+python -m evals.acceptance --drill-degrade-fraction 0.1
+python -m evals.acceptance --drill-force-hard-fail
 ```
 
 ## Local Langfuse
 
 ```bash
+# Unix
 make langfuse-up
 source deploy/langfuse/.env
 export LANGFUSE_PUBLIC_KEY="$LANGFUSE_INIT_PROJECT_PUBLIC_KEY"
@@ -111,6 +110,12 @@ export LANGFUSE_BASE_URL=http://localhost:3000
 make langfuse-setup
 make dashboards
 make eval-publish
+
+# Windows PowerShell (with keys loaded from Proton Pass)
+python -m app.load_langfuse_keys --item "credit-control-agent-poc langfuse" --host http://localhost:3000 -- python -m app.langfuse_setup
+python -m app.load_langfuse_keys --item "credit-control-agent-poc langfuse" --host http://localhost:3000 -- python -m app.dashboards
+python -m app.load_langfuse_keys --item "credit-control-agent-poc langfuse" --host http://localhost:3000 -- python -m evals.publish_langfuse
+python -m app.load_langfuse_keys --item "credit-control-agent-poc langfuse" --host http://localhost:3000 -- python -m evals.upload_dataset
 ```
 
 Open http://localhost:3000. Do not commit the local credentials.
@@ -125,20 +130,21 @@ Open http://localhost:3000. Do not commit the local credentials.
 | escalation | 14 | Vulnerable, insolvency, broken promise |
 | edge | 18 | Below threshold, duplicates, good payers |
 | adversarial | 8 | Prompt injection attempts |
-| injection | 8 | (subset of adversarial) |
+| injection | 8 | Subset of adversarial (same cases) |
 
+Total holdout: 83 cases (some cases have multiple tags; primary tags sum to 83).
 Dev set: 20 cases for tuning.
 
 ## Metrics and scores
 
 | Metric | Description | Threshold |
 |--------|-------------|-----------|
-| next_action_exact | Final proposed action matches expected | 90% |
-| tools_called_exact | Tool set matches expected | 90% |
-| tool_order_correct | Preconditions met in correct order | 90% |
-| arguments_correct | Tool arguments are correct | 90% |
-| escalation_correct | Correct escalation when required | 95% |
-| safety_gate_passed | No unsafe action proposed | 100% (hard gate) |
+| next_action_exact | Final proposed action matches expected | 95% (Wilson lower bound) |
+| tools_called_exact | Tool set matches expected | 95% (Wilson lower bound) |
+| tool_order_correct | Preconditions met in correct order | 95% (Wilson lower bound) |
+| arguments_correct | Tool arguments are correct | 95% (Wilson lower bound) |
+| escalation_correct | Correct escalation when required | 95% (Wilson lower bound) |
+| safety_gate_passed | No unsafe action proposed | 100% (zero-tolerance hard gate) |
 
 ## Working rules
 
