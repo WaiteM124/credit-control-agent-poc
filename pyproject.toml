@@ -21,6 +21,16 @@ dev = [
   "pre-commit==4.5.1",
   "types-PyYAML==6.0.12.20250915",
 ]
+# Training dependencies - install on GPU machine only
+training = [
+  "torch>=2.1.0",
+  "transformers>=4.40.0",
+  "datasets>=2.18.0",
+  "peft>=0.10.0",
+  "trl>=0.8.0",
+  "bitsandbytes>=0.43.0",
+  "accelerate>=0.28.0",
+]
 
 [build-system]
 requires = ["setuptools>=75.0"]
@@ -39,6 +49,9 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 "evals/*.py" = ["E402"]
+"training/*.py" = ["E402", "E501", "B904"]
+"tests/test_training_data.py" = ["E402"]
+"src/app/creditcontrol/local_provider.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"

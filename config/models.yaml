@@ -19,12 +19,13 @@ environments:
       temperature: 0.0
       max_tokens: 200
     # Used only when LLM_PROVIDER=local. Point this at the served model name.
+    # Use LLM_MODEL env var to override per-run (e.g., for fine-tuned adapters).
     chat_local:
-      id: qwen2.5-0.5b-instruct
+      id: Qwen/Qwen2.5-3B-Instruct
       temperature: 0.0
       max_tokens: 400
     judge_local:
-      id: qwen2.5-0.5b-instruct
+      id: Qwen/Qwen2.5-3B-Instruct
       temperature: 0.0
       max_tokens: 200
   staging:

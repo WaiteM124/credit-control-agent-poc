@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.tracing.client import Tracer
 
 from app.creditcontrol.models import (
     ActionProposal,
@@ -627,6 +630,7 @@ def run_agent(
     case_context: dict[str, Any],
     *,
     settings: Settings,
+    tracer: Tracer | None = None,
     prompt_text: str = "",
     prompt_name: str = "",
     prompt_version: str = "",
@@ -637,6 +641,11 @@ def run_agent(
 
     Returns an AgentSuggestion with the proposed action and tool trajectory.
     """
+    from app.tracing.client import NoOpTracer
+
+    if tracer is None:
+        tracer = NoOpTracer()
+
     labelled_offline = settings.llm_provider == "offline"
 
     if labelled_offline:
@@ -664,8 +673,19 @@ def run_agent(
             labelled_offline=True,
         )
 
-    # For non-offline providers, would call the actual model here
-    # For now, fall back to deterministic for safety
+    # Local provider with native tool calling
+    if settings.llm_provider == "local":
+        from app.creditcontrol.local_provider import run_local_agent
+
+        return run_local_agent(
+            customer_id,
+            case_context,
+            settings=settings,
+            tracer=tracer,
+            prompt_text=prompt_text,
+        )
+
+    # For other providers (openai, azure_openai), fall back to deterministic for now
     tool_calls, proposal, reasoning, blocked_reasons = _offline_deterministic_agent(
         customer_id, case_context
     )
