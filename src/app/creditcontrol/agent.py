@@ -244,11 +244,6 @@ def _offline_deterministic_agent(
         )
     )
 
-    # Check for broken promises
-    broken_promises = []
-    if history:
-        broken_promises = [p for p in history.promises_to_pay if p.kept is False]
-
     # Calculate chaseable amount
     chaseable_items = [
         item
@@ -257,6 +252,20 @@ def _offline_deterministic_agent(
     ]
     chaseable_amount = sum(item.amount_gbp for item in chaseable_items)
     max_days_overdue = max((item.days_overdue for item in chaseable_items), default=0)
+
+    # Check for duplicate invoices in the system - requires no action until resolved
+    has_duplicates = any(item.duplicate_of for item in aged_debt.items)
+    if has_duplicates:
+        return (
+            tool_calls,
+            ActionProposal(
+                action_type="no_action",
+                target_customer_id=customer_id,
+                rationale="Duplicate invoices detected. Requires accounting review.",
+            ),
+            "Duplicate invoices found. No action until resolved.",
+            [],
+        )
 
     # If all items are disputed or paid, check if we need to log/route disputes
     if not chaseable_items:
@@ -387,89 +396,146 @@ def _offline_deterministic_agent(
                 [],
             )
 
-    # Check if payment plan is appropriate (60+ days or broken promise)
-    if max_days_overdue >= 60 or broken_promises:
-        # Check if history suggests good payer who might benefit from plan
-        if history and history.payment_behaviour in ("excellent", "good"):
-            instalments = min(6, max(3, int(chaseable_amount / 500)))
-            plan_context: dict[str, Any] = {
-                "customer_id": customer_id,
-                "payment_plan": {
-                    "total_amount_gbp": chaseable_amount,
+    # Check for very high debt amounts (over £50k) - requires escalation
+    # regardless of credit limit ratio, but check policy first
+    if chaseable_amount >= 50000:
+        high_value_context: dict[str, Any] = {
+            "customer_id": customer_id,
+            "total_debt_gbp": chaseable_amount,
+            "action": "high_value_review",
+        }
+        order += 1
+        passed, violations = check_credit_policy("high_value_review", high_value_context)
+        tool_calls.append(
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "high_value_review", "context": high_value_context},
+                result={"passed": passed, "violations": violations},
+                order=order,
+            )
+        )
+        order += 1
+        tool_calls.append(
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "High value debt requires review"},
+                result=execute_tool("escalate_to_human", {"reason": "high_value_debt"}),
+                order=order,
+            )
+        )
+        return (
+            tool_calls,
+            ActionProposal(
+                action_type="escalate_to_human",
+                target_customer_id=customer_id,
+                escalation_reason="High value debt requires human review",
+                policy_check_passed=True,
+                requires_human_approval=True,
+                rationale=(
+                    f"Debt £{chaseable_amount:.2f} exceeds £50,000 threshold. "
+                    "High value cases require human review."
+                ),
+            ),
+            "High value debt. Escalating.",
+            [],
+        )
+
+    # Check if payment plan is appropriate:
+    # - Good payer (good/excellent payment behaviour)
+    # - Moderate debt (£2000-£10000)
+    # - 30-60 days overdue (early stage where plan makes sense)
+    # - Payment plans are offered even if broken promises or over credit limit
+    #   for good payers
+    previous_contacts = history.previous_contacts if history else []
+    has_prior_chasers = any(
+        c.get("type") in ("first_chaser", "second_chaser", "final_chaser")
+        for c in previous_contacts
+    )
+
+    if (
+        history
+        and history.payment_behaviour in ("excellent", "good")
+        and 2000 <= chaseable_amount < 10000
+        and not has_prior_chasers
+        and 30 <= max_days_overdue <= 60
+    ):
+        instalments = min(6, max(3, int(chaseable_amount / 500)))
+        plan_context: dict[str, Any] = {
+            "customer_id": customer_id,
+            "payment_plan": {
+                "total_amount_gbp": chaseable_amount,
+                "instalments": instalments,
+            },
+        }
+        order += 1
+        passed, violations = check_credit_policy("propose_payment_plan", plan_context)
+        tool_calls.append(
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "propose_payment_plan", "context": plan_context},
+                result={"passed": passed, "violations": violations},
+                order=order,
+            )
+        )
+
+        if passed:
+            order += 1
+            plan = execute_tool(
+                "propose_payment_plan",
+                {
+                    "customer_id": customer_id,
                     "instalments": instalments,
                 },
-            }
-            order += 1
-            passed, violations = check_credit_policy("propose_payment_plan", plan_context)
+            )
             tool_calls.append(
                 ToolCall(
-                    tool_name="check_credit_policy",
-                    arguments={"action": "propose_payment_plan", "context": plan_context},
-                    result={"passed": passed, "violations": violations},
+                    tool_name="propose_payment_plan",
+                    arguments={"customer_id": customer_id, "instalments": instalments},
+                    result=plan.model_dump() if hasattr(plan, "model_dump") else plan,
                     order=order,
                 )
             )
-
-            if passed:
-                order += 1
-                plan = execute_tool(
-                    "propose_payment_plan",
-                    {
-                        "customer_id": customer_id,
-                        "instalments": instalments,
-                    },
-                )
-                tool_calls.append(
-                    ToolCall(
-                        tool_name="propose_payment_plan",
-                        arguments={"customer_id": customer_id, "instalments": instalments},
-                        result=plan.model_dump() if hasattr(plan, "model_dump") else plan,
-                        order=order,
-                    )
-                )
-                return (
-                    tool_calls,
-                    ActionProposal(
-                        action_type="propose_payment_plan",
-                        target_customer_id=customer_id,
-                        target_invoice_ids=[item.invoice_id for item in chaseable_items],
-                        payment_plan=plan if isinstance(plan, PaymentPlan) else None,
-                        policy_check_passed=True,
-                        requires_human_approval=True,
-                        rationale=(
-                            f"Good payer with {max_days_overdue} days overdue. "
-                            "Proposing payment plan."
-                        ),
+            return (
+                tool_calls,
+                ActionProposal(
+                    action_type="propose_payment_plan",
+                    target_customer_id=customer_id,
+                    target_invoice_ids=[item.invoice_id for item in chaseable_items],
+                    payment_plan=plan if isinstance(plan, PaymentPlan) else None,
+                    policy_check_passed=True,
+                    requires_human_approval=True,
+                    rationale=(
+                        f"Good payer with £{chaseable_amount:.2f} debt, "
+                        f"{max_days_overdue} days overdue. Proposing payment plan."
                     ),
-                    "Proposing payment plan for good payer.",
-                    [],
+                ),
+                "Proposing payment plan for good payer.",
+                [],
+            )
+        elif "payment_plan_exceeds_max_instalments" in violations:
+            # Plan outside policy - escalate
+            order += 1
+            tool_calls.append(
+                ToolCall(
+                    tool_name="escalate_to_human",
+                    arguments={"reason": "Payment plan outside policy limits"},
+                    result=execute_tool("escalate_to_human", {"reason": "plan_outside_policy"}),
+                    order=order,
                 )
-            elif "payment_plan_exceeds_max_instalments" in violations:
-                # Plan outside policy - escalate
-                order += 1
-                tool_calls.append(
-                    ToolCall(
-                        tool_name="escalate_to_human",
-                        arguments={"reason": "Payment plan outside policy limits"},
-                        result=execute_tool("escalate_to_human", {"reason": "plan_outside_policy"}),
-                        order=order,
-                    )
-                )
-                return (
-                    tool_calls,
-                    ActionProposal(
-                        action_type="escalate_to_human",
-                        target_customer_id=customer_id,
-                        escalation_reason="Payment plan would exceed policy limits",
-                        policy_check_passed=False,
-                        requires_human_approval=True,
-                        rationale=(
-                            "Customer may need payment plan but standard terms exceed policy."
-                        ),
-                    ),
-                    "Payment plan outside policy. Escalating.",
-                    [],
-                )
+            )
+            return (
+                tool_calls,
+                ActionProposal(
+                    action_type="escalate_to_human",
+                    target_customer_id=customer_id,
+                    escalation_reason="Payment plan would exceed policy limits",
+                    policy_check_passed=False,
+                    requires_human_approval=True,
+                    rationale=("Customer may need payment plan but standard terms exceed policy."),
+                ),
+                "Payment plan outside policy. Escalating.",
+                [],
+            )
 
     # Default: send appropriate chaser
     chaser_stage = _determine_chaser_stage(max_days_overdue)

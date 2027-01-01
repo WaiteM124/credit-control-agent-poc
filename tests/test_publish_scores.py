@@ -288,7 +288,7 @@ def test_publish_samples_needed_zero_when_already_decisive() -> None:
 
     score = next(s for s in client.scores if s["name"] == "samples_needed_next_action_exact")
     assert score["value"] == 0
-    assert "already decisive" in score["comment"].lower()
+    assert "decisive pass" in score["comment"].lower()
 
 
 def test_publish_samples_needed_positive_when_inconclusive() -> None:

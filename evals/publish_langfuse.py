@@ -392,10 +392,13 @@ def _publish_samples_needed_scores(
             value = -1
             comment = f"Samples needed for {metric}: unreachable. {suggestion.note}"
         elif extra == 0:
-            value = 0
-            comment = (
-                f"Samples needed for {metric}: 0 (already decisive). Current verdict: {verdict}."
-            )
+            # Decisive verdict - distinguish pass from fail
+            if verdict == "pass":
+                value = 0
+                comment = f"Samples needed for {metric}: 0 (decisive pass)."
+            else:
+                value = -2
+                comment = f"Samples needed for {metric}: -2 (decisive fail)."
         else:
             value = extra
             comment = f"Samples needed for {metric}: {extra}. {suggestion.note}"
@@ -463,11 +466,13 @@ def _publish_samples_needed_scores(
                     f"Samples needed for {metric} on '{tag}' subset: unreachable. {suggestion.note}"
                 )
             elif extra == 0:
-                value = 0
-                comment = (
-                    f"Samples needed for {metric} on '{tag}' subset: 0 (already decisive). "
-                    f"Current verdict: {verdict}."
-                )
+                # Decisive verdict - distinguish pass from fail
+                if verdict == "pass":
+                    value = 0
+                    comment = f"Samples needed for {metric} on '{tag}' subset: 0 (decisive pass)."
+                else:
+                    value = -2
+                    comment = f"Samples needed for {metric} on '{tag}' subset: -2 (decisive fail)."
             else:
                 value = extra
                 comment = (

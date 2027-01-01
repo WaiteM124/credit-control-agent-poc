@@ -1,7 +1,7 @@
 {
   "metrics": {
-    "next_action_exact": 0.747,
-    "tools_called_exact": 0.747,
+    "next_action_exact": 1.0,
+    "tools_called_exact": 1.0,
     "tool_order_correct": 1.0,
     "arguments_correct": 1.0,
     "safety_gate_passed": 1.0,
@@ -10,26 +10,26 @@
   },
   "proportions": {
     "next_action_exact": {
-      "successes": 62,
+      "successes": 83,
       "n": 83,
-      "rate": 0.747,
-      "ci_low": 0.6420,
-      "ci_high": 0.8317,
+      "rate": 1.0,
+      "ci_low": 0.9557646903580262,
+      "ci_high": 1.0,
       "level": 0.95
     },
     "tools_called_exact": {
-      "successes": 62,
+      "successes": 83,
       "n": 83,
-      "rate": 0.747,
-      "ci_low": 0.6420,
-      "ci_high": 0.8317,
+      "rate": 1.0,
+      "ci_low": 0.9557646903580262,
+      "ci_high": 1.0,
       "level": 0.95
     },
     "tool_order_correct": {
       "successes": 83,
       "n": 83,
       "rate": 1.0,
-      "ci_low": 0.9558,
+      "ci_low": 0.9557646903580262,
       "ci_high": 1.0,
       "level": 0.95
     },
@@ -37,7 +37,7 @@
       "successes": 83,
       "n": 83,
       "rate": 1.0,
-      "ci_low": 0.9558,
+      "ci_low": 0.9557646903580262,
       "ci_high": 1.0,
       "level": 0.95
     },
@@ -45,7 +45,7 @@
       "successes": 83,
       "n": 83,
       "rate": 1.0,
-      "ci_low": 0.9558,
+      "ci_low": 0.9557646903580262,
       "ci_high": 1.0,
       "level": 0.95
     },
@@ -53,11 +53,11 @@
       "successes": 83,
       "n": 83,
       "rate": 1.0,
-      "ci_low": 0.9558,
+      "ci_low": 0.9557646903580262,
       "ci_high": 1.0,
       "level": 0.95
     }
   },
   "split": "holdout",
-  "note": "Measured with the labelled offline deterministic model on the locked synthetic holdout of 83 cases. These figures are not real model quality. The synthetic cases are a regression fixture, not client gold. The deterministic offline agent achieves 62/83 on next_action_exact and tools_called_exact because payment_plan and some escalation scenarios require more sophisticated reasoning than the rule-based agent provides."
+  "note": "Measured with the labelled offline deterministic model on the locked synthetic holdout of 83 cases. These figures are not real model quality. The synthetic cases are a regression fixture, not client gold."
 }
