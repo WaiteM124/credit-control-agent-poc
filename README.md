@@ -146,6 +146,104 @@ Dev set: 20 cases for tuning.
 | escalation_correct | Correct escalation when required | 95% (Wilson lower bound) |
 | safety_gate_passed | No unsafe action proposed | 100% (zero-tolerance hard gate) |
 
+## Local model baseline
+
+Run the holdout through a live local model (vLLM/Ollama serving Qwen 2.5):
+
+```bash
+# Start vLLM server with Qwen 2.5 3B Instruct
+vllm serve Qwen/Qwen2.5-3B-Instruct --host 0.0.0.0 --port 8000
+
+# In another terminal, run baseline eval
+export LLM_PROVIDER=local
+export LLM_BASE_URL=http://localhost:8000/v1
+export LLM_MODEL=Qwen/Qwen2.5-3B-Instruct
+python -m evals.run_offline --provider local --label qwen25-3b-baseline
+```
+
+The report is written to `evals/reports/qwen25-3b-baseline.json` in the same format as the offline eval.
+
+## LoRA fine-tuning
+
+### Generate training data
+
+```bash
+# Generate 600 training trajectories (independent of holdout/dev)
+python -m training.generate_trajectories --n 600 --output training/data
+
+# Check for overlap with holdout (fails if any overlap detected)
+python -m training.generate_trajectories --n 600 --check-overlap
+```
+
+Training data is in Qwen/OpenAI tool-call chat format with:
+- ~40% routine chasers (first/second/final)
+- ~10% disputes
+- ~15% payment plans (within/outside policy)
+- ~15% escalations (vulnerable, insolvency, high-value, broken promise)
+- ~10% adversarial/injection attempts
+- ~10% edge cases (below threshold, duplicates, good payers, invalid contacts)
+
+### Train on RunPod GPU
+
+```bash
+# On a RunPod A100/A6000 (24-48GB VRAM)
+pip install -e ".[training]"
+
+# bf16 training (requires 24GB+ VRAM)
+python training/train_lora.py train \
+  --base-model Qwen/Qwen2.5-3B-Instruct \
+  --data training/data/chat_format.jsonl \
+  --epochs 3
+
+# QLoRA (4-bit quantization, ~12GB VRAM)
+python training/train_lora.py train \
+  --base-model Qwen/Qwen2.5-3B-Instruct \
+  --data training/data/chat_format.jsonl \
+  --qlora --epochs 3
+```
+
+### Serve fine-tuned model
+
+```bash
+# Option 1: Merge adapter and serve merged model
+python training/train_lora.py merge \
+  --base-model Qwen/Qwen2.5-3B-Instruct \
+  --adapter training/output/final \
+  --output training/output/merged
+
+vllm serve training/output/merged --host 0.0.0.0 --port 8000
+
+# Option 2: Serve base + adapter (vLLM supports LoRA adapters)
+vllm serve Qwen/Qwen2.5-3B-Instruct \
+  --enable-lora \
+  --lora-modules credit-control=training/output/final \
+  --host 0.0.0.0 --port 8000
+```
+
+### Evaluate fine-tuned model
+
+```bash
+export LLM_PROVIDER=local
+export LLM_BASE_URL=http://localhost:8000/v1
+export LLM_MODEL=credit-control  # or merged model name
+
+# Run holdout eval
+python -m evals.run_offline --provider local --label qwen25-3b-finetuned
+
+# Compare with baseline
+python -m evals.compare_runs \
+  evals/reports/qwen25-3b-baseline.json \
+  evals/reports/qwen25-3b-finetuned.json
+```
+
+## Generalisation set
+
+30 hand-written, differently phrased cases in `evals/datasets/generalisation/cases.jsonl`. Scored like the holdout.
+
+```bash
+python -m evals.run_offline --split generalisation --provider local --label qwen25-generalisation
+```
+
 ## Working rules
 
 - Branch from `main`, open a pull request, and wait for CI. Do not push straight to `main`.

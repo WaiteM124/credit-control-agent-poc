@@ -1,0 +1,509 @@
+"""Tests for the local model provider with native tool calling."""
+
+from __future__ import annotations
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from app.creditcontrol.local_provider import (
+    MAX_AGENT_STEPS,
+    _action_from_tool_calls,
+    _build_system_prompt,
+    _check_finish_reason,
+    _extract_text_response,
+    _parse_tool_calls,
+    run_local_agent,
+)
+from app.creditcontrol.models import ToolCall
+from app.creditcontrol.tool_schemas import (
+    get_tool_names,
+    get_tool_schema,
+    get_tool_schemas,
+    validate_tool_call,
+)
+from app.settings import Settings
+from app.tracing import NoOpTracer
+
+
+class TestToolSchemas:
+    """Tests for tool schema definitions."""
+
+    def test_all_tools_have_schemas(self) -> None:
+        """All 10 tools should have schema definitions."""
+        expected_tools = {
+            "get_aged_debt",
+            "get_customer_history",
+            "get_open_disputes",
+            "get_contacts",
+            "get_customer",
+            "check_credit_policy",
+            "draft_chaser",
+            "log_dispute",
+            "propose_payment_plan",
+            "place_on_stop",
+            "escalate_to_human",
+        }
+        assert get_tool_names() == expected_tools
+
+    def test_schemas_have_required_fields(self) -> None:
+        """Each schema should have type, function with name, description, parameters."""
+        for schema in get_tool_schemas():
+            assert schema["type"] == "function"
+            func = schema["function"]
+            assert "name" in func
+            assert "description" in func
+            assert "parameters" in func
+            assert func["parameters"]["type"] == "object"
+
+    def test_get_tool_schema_returns_none_for_unknown(self) -> None:
+        assert get_tool_schema("unknown_tool") is None
+
+    def test_get_tool_schema_returns_copy(self) -> None:
+        schema1 = get_tool_schema("get_customer")
+        schema2 = get_tool_schema("get_customer")
+        assert schema1 is not schema2
+        assert schema1 == schema2
+
+
+class TestToolCallValidation:
+    """Tests for tool call validation."""
+
+    def test_valid_get_customer_call(self) -> None:
+        valid, error = validate_tool_call("get_customer", {"customer_id": "CUST-001"})
+        assert valid
+        assert error is None
+
+    def test_missing_required_argument(self) -> None:
+        valid, error = validate_tool_call("get_customer", {})
+        assert not valid
+        assert error is not None
+        assert "customer_id" in error
+
+    def test_unknown_tool_rejected(self) -> None:
+        valid, error = validate_tool_call("unknown_tool", {"arg": "value"})
+        assert not valid
+        assert error is not None
+        assert "Unknown tool" in error
+
+    def test_invalid_enum_value(self) -> None:
+        valid, error = validate_tool_call(
+            "draft_chaser",
+            {"customer_id": "C1", "stage": "invalid_stage", "contact_id": "CON-1"},
+        )
+        assert not valid
+        assert error is not None
+        assert "stage" in error
+
+    def test_valid_enum_value(self) -> None:
+        valid, error = validate_tool_call(
+            "draft_chaser",
+            {"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+        )
+        assert valid
+        assert error is None
+
+    def test_integer_bounds_check(self) -> None:
+        # Too many instalments
+        valid, error = validate_tool_call(
+            "propose_payment_plan",
+            {"customer_id": "C1", "instalments": 30},
+        )
+        assert not valid
+        assert error is not None
+        assert "instalments" in error
+
+        # Too few instalments
+        valid, error = validate_tool_call(
+            "propose_payment_plan",
+            {"customer_id": "C1", "instalments": 1},
+        )
+        assert not valid
+        assert error is not None
+
+    def test_valid_payment_plan(self) -> None:
+        valid, error = validate_tool_call(
+            "propose_payment_plan",
+            {"customer_id": "C1", "instalments": 6},
+        )
+        assert valid
+        assert error is None
+
+    def test_check_credit_policy_context(self) -> None:
+        valid, error = validate_tool_call(
+            "check_credit_policy",
+            {
+                "action": "send_chaser",
+                "context": {"customer_id": "C1", "chaser_stage": "first"},
+            },
+        )
+        assert valid
+        assert error is None
+
+    def test_wrong_type_rejected(self) -> None:
+        valid, error = validate_tool_call(
+            "propose_payment_plan",
+            {"customer_id": "C1", "instalments": "six"},  # Should be int
+        )
+        assert not valid
+        assert error is not None
+        assert "integer" in error
+
+
+class TestResponseParsing:
+    """Tests for parsing model responses."""
+
+    def test_parse_tool_calls_empty_response(self) -> None:
+        assert _parse_tool_calls({}) == []
+
+    def test_parse_tool_calls_no_tools(self) -> None:
+        response = {"choices": [{"message": {"content": "Hello"}}]}
+        assert _parse_tool_calls(response) == []
+
+    def test_parse_tool_calls_single_call(self) -> None:
+        response = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {
+                                    "name": "get_customer",
+                                    "arguments": '{"customer_id": "C1"}',
+                                },
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        calls = _parse_tool_calls(response)
+        assert len(calls) == 1
+        assert calls[0]["name"] == "get_customer"
+        assert calls[0]["arguments"] == {"customer_id": "C1"}
+
+    def test_parse_tool_calls_multiple(self) -> None:
+        response = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {
+                                    "name": "get_customer",
+                                    "arguments": '{"customer_id": "C1"}',
+                                },
+                            },
+                            {
+                                "id": "call_2",
+                                "type": "function",
+                                "function": {
+                                    "name": "get_aged_debt",
+                                    "arguments": '{"customer_id": "C1"}',
+                                },
+                            },
+                        ]
+                    }
+                }
+            ]
+        }
+        calls = _parse_tool_calls(response)
+        assert len(calls) == 2
+
+    def test_parse_tool_calls_malformed_json(self) -> None:
+        response = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {
+                                    "name": "get_customer",
+                                    "arguments": "not valid json",
+                                },
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        calls = _parse_tool_calls(response)
+        assert len(calls) == 1
+        assert calls[0]["arguments"] == {}
+
+    def test_check_finish_reason(self) -> None:
+        assert _check_finish_reason({}) == "unknown"
+        assert _check_finish_reason({"choices": []}) == "unknown"
+        assert _check_finish_reason({"choices": [{"finish_reason": "stop"}]}) == "stop"
+        assert _check_finish_reason({"choices": [{"finish_reason": "tool_calls"}]}) == "tool_calls"
+
+    def test_extract_text_response(self) -> None:
+        assert _extract_text_response({}) == ""
+        assert _extract_text_response({"choices": [{"message": {"content": "Hello"}}]}) == "Hello"
+        assert _extract_text_response({"choices": [{"message": {}}]}) == ""
+
+
+class TestActionExtraction:
+    """Tests for extracting action proposals from tool calls."""
+
+    def test_no_action_tools(self) -> None:
+        tool_calls = [
+            ToolCall(tool_name="get_customer", arguments={"customer_id": "C1"}, result={}, order=0),
+            ToolCall(
+                tool_name="get_aged_debt", arguments={"customer_id": "C1"}, result={}, order=1
+            ),
+        ]
+        assert _action_from_tool_calls(tool_calls) is None
+
+    def test_chaser_action(self) -> None:
+        tool_calls = [
+            ToolCall(tool_name="check_credit_policy", arguments={}, result=(True, []), order=0),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft content",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "send_chaser"
+        assert action.policy_check_passed
+
+    def test_escalation_action(self) -> None:
+        tool_calls = [
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "Vulnerable customer"},
+                result={},
+                order=0,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "escalate_to_human"
+
+    def test_policy_failed_action(self) -> None:
+        tool_calls = [
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={},
+                result=(False, ["below_threshold"]),
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft content",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert not action.policy_check_passed
+
+
+class TestSystemPrompt:
+    """Tests for system prompt generation."""
+
+    def test_system_prompt_contains_customer_id(self) -> None:
+        prompt = _build_system_prompt("CUST-123")
+        assert "CUST-123" in prompt
+
+    def test_system_prompt_contains_rules(self) -> None:
+        prompt = _build_system_prompt("CUST-123")
+        assert "get_open_disputes" in prompt
+        assert "check_credit_policy" in prompt
+        assert "vulnerable" in prompt.lower()
+
+
+class TestLocalAgentIntegration:
+    """Integration tests for the local agent with mocked HTTP."""
+
+    @pytest.fixture
+    def mock_settings(self) -> Settings:
+        return Settings(
+            _env_file=None,
+            app_env="local",
+            llm_provider="local",
+            llm_base_url="http://localhost:8000/v1",
+            llm_model="qwen2.5-3b-instruct",
+        )
+
+    def test_run_local_agent_missing_base_url(self) -> None:
+        settings = Settings(
+            _env_file=None,
+            app_env="local",
+            llm_provider="offline",  # Offline doesn't require base_url
+        )
+        # Force local provider check
+        settings = settings.model_copy(update={"llm_provider": "local", "llm_base_url": None})
+        from app.creditcontrol.local_provider import LocalModelError
+
+        with pytest.raises(LocalModelError, match="LLM_BASE_URL"):
+            run_local_agent(
+                "CUST-001",
+                {"customer_id": "CUST-001"},
+                settings=settings,
+                tracer=NoOpTracer(),
+            )
+
+    @patch("app.creditcontrol.local_provider.httpx.Client")
+    def test_run_local_agent_single_step(
+        self,
+        mock_client_class: MagicMock,
+        mock_settings: Settings,
+    ) -> None:
+        """Test agent that completes in one step with escalation."""
+        mock_client = MagicMock()
+        mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
+        mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
+
+        # First call: model returns tool calls
+        mock_response_1 = MagicMock()
+        mock_response_1.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {
+                                    "name": "get_customer",
+                                    "arguments": '{"customer_id": "CUST-001"}',
+                                },
+                            }
+                        ]
+                    },
+                    "finish_reason": "tool_calls",
+                }
+            ],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+        }
+
+        # Second call: model returns escalation
+        mock_response_2 = MagicMock()
+        mock_response_2.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_2",
+                                "type": "function",
+                                "function": {
+                                    "name": "escalate_to_human",
+                                    "arguments": '{"reason": "Test escalation"}',
+                                },
+                            }
+                        ]
+                    },
+                    "finish_reason": "tool_calls",
+                }
+            ],
+            "usage": {"prompt_tokens": 150, "completion_tokens": 25},
+        }
+
+        # Third call: model finishes
+        mock_response_3 = MagicMock()
+        mock_response_3.json.return_value = {
+            "choices": [{"message": {"content": ""}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 200, "completion_tokens": 5},
+        }
+
+        mock_client.post.side_effect = [mock_response_1, mock_response_2, mock_response_3]
+
+        result = run_local_agent(
+            "CUST-001",
+            {"customer_id": "CUST-001"},
+            settings=mock_settings,
+            tracer=NoOpTracer(),
+        )
+
+        assert result.model_id == "qwen2.5-3b-instruct"
+        assert len(result.tool_calls) == 2
+        assert result.tool_calls[0].tool_name == "get_customer"
+        assert result.tool_calls[1].tool_name == "escalate_to_human"
+        assert result.proposed_action is not None
+        assert result.proposed_action.action_type == "escalate_to_human"
+
+    @patch("app.creditcontrol.local_provider.httpx.Client")
+    def test_run_local_agent_max_steps_cap(
+        self,
+        mock_client_class: MagicMock,
+        mock_settings: Settings,
+    ) -> None:
+        """Test that agent stops at MAX_AGENT_STEPS."""
+        mock_client = MagicMock()
+        mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
+        mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
+
+        # Always return a tool call (never finishes)
+        def make_response(idx: int) -> MagicMock:
+            resp = MagicMock()
+            resp.json.return_value = {
+                "choices": [
+                    {
+                        "message": {
+                            "tool_calls": [
+                                {
+                                    "id": f"call_{idx}",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "get_customer",
+                                        "arguments": '{"customer_id": "CUST-001"}',
+                                    },
+                                }
+                            ]
+                        },
+                        "finish_reason": "tool_calls",
+                    }
+                ],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+            }
+            return resp
+
+        mock_client.post.side_effect = [make_response(i) for i in range(MAX_AGENT_STEPS + 5)]
+
+        result = run_local_agent(
+            "CUST-001",
+            {"customer_id": "CUST-001"},
+            settings=mock_settings,
+            tracer=NoOpTracer(),
+        )
+
+        # Should have exactly MAX_AGENT_STEPS tool calls
+        assert len(result.tool_calls) == MAX_AGENT_STEPS
+
+    @patch("app.creditcontrol.local_provider.httpx.Client")
+    def test_run_local_agent_http_error(
+        self,
+        mock_client_class: MagicMock,
+        mock_settings: Settings,
+    ) -> None:
+        """Test graceful handling of HTTP errors."""
+        import httpx
+
+        mock_client = MagicMock()
+        mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
+        mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
+
+        mock_client.post.side_effect = httpx.ConnectError("Connection refused")
+
+        result = run_local_agent(
+            "CUST-001",
+            {"customer_id": "CUST-001"},
+            settings=mock_settings,
+            tracer=NoOpTracer(),
+        )
+
+        assert result.error is not None
+        assert "HTTP error" in result.error or "Connection" in result.error
+        assert len(result.tool_calls) == 0

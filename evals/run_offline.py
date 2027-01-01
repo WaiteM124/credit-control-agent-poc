@@ -653,6 +653,22 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Offline eval gate")
     parser.add_argument("--split", choices=["holdout", "dev"], default="holdout")
     parser.add_argument(
+        "--provider",
+        choices=["offline", "local", "openai", "azure_openai"],
+        default=None,
+        help="LLM provider. Default: offline (deterministic stand-in).",
+    )
+    parser.add_argument(
+        "--label",
+        default=None,
+        help="Report label. Output written to evals/reports/<label>.json.",
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Model id to use (for local/openai/azure_openai providers).",
+    )
+    parser.add_argument(
         "--drill-degrade-fraction",
         type=float,
         default=None,
@@ -669,12 +685,37 @@ def main(argv: list[str] | None = None) -> int:
         force_hard_fail=args.drill_force_hard_fail or None,
     )
     split: Split = "dev" if args.split == "dev" else "holdout"
-    fail = split == "holdout"
-    _current, regressions, _proportions = run_eval(fail_on_regression=fail, split=split)
-    if regressions:
+
+    # Determine if this is an offline run (CI gate) or a live model baseline
+    provider = args.provider
+    force_offline = provider is None or provider == "offline"
+    if provider is None:
+        provider = "offline"
+
+    # Set the report label
+    report_stem = args.label
+    if report_stem is None:
+        if force_offline:
+            report_stem = "latest" if split == "holdout" else "dev"
+        else:
+            report_stem = f"{provider}_{args.model or 'default'}"
+
+    fail = split == "holdout" and force_offline
+    _current, regressions, _proportions = run_eval(
+        fail_on_regression=fail,
+        split=split,
+        provider=provider,
+        force_offline=force_offline,
+        model=args.model,
+        report_stem=report_stem,
+    )
+    if regressions and force_offline:
         return 1
     if split == "holdout":
-        print("Eval gate passed.")
+        if force_offline:
+            print("Eval gate passed.")
+        else:
+            print(f"Baseline eval complete. Report: evals/reports/{report_stem}.json")
     else:
         print("Development split scored. This is not the gate.")
     return 0
