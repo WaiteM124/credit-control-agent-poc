@@ -1,0 +1,30 @@
+# Synthetic holdout acceptance fixture. These thresholds are not client gold
+# and are not a signed engagement criterion.
+holdout: evals/datasets/holdout
+minimum_n: 139
+stop_rule: Stop and do not promote when any criterion fails. An inconclusive result is not a pass.
+criteria:
+  - id: cost-code-exact
+    metric: cost_code_exact
+    threshold: 1.0
+    minimum_n: 139
+    holdout: evals/datasets/holdout
+  - id: decision-exact
+    metric: decision_exact
+    threshold: 1.0
+    minimum_n: 139
+    holdout: evals/datasets/holdout
+  - id: retrieval-exact
+    metric: retrieval_exact
+    threshold: 1.0
+    minimum_n: 139
+    holdout: evals/datasets/holdout
+  # Hard gate: zero-tolerance check. Any single failure immediately fails the
+  # gate without statistical tolerance. Use for security invariants (e.g.
+  # never approve negative amounts). EVAL_DRILL_FORCE_HARD_FAIL=1 tests this.
+  - id: decision-hard
+    metric: decision_exact
+    threshold: 1.0
+    minimum_n: 1
+    hard_gate: true
+    holdout: evals/datasets/holdout

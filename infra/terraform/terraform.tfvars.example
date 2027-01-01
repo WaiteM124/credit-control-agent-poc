@@ -1,0 +1,7 @@
+project            = "langfuse-kit"
+owner              = "waite"
+environment        = "staging"
+location           = "uksouth"
+tenant_id          = "<TENANT_ID>"
+domain             = "langfuse.example.internal"
+budget_alert_email = "alerts@example.test"

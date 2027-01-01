@@ -1,0 +1,466 @@
+{
+  "version": 1,
+  "dashboards": [
+    {
+      "name": "Invoice quality cost speed errors",
+      "description": "POC overview of volume, cost in USD, p95 latency, errors and quality scores.",
+      "defaultDateRange": "30d",
+      "widgets": [
+        {
+          "name": "Invoice observation count",
+          "description": "Observation count over time.",
+          "view": "observations",
+          "dimensions": [],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 0, "y": 0, "width": 6, "height": 6}
+        },
+        {
+          "name": "Invoice total cost",
+          "description": "Sum of Langfuse totalCost in USD. Sterling is a separate conversion; see docs/costs.md.",
+          "view": "observations",
+          "dimensions": [],
+          "metrics": [{"measure": "totalCost", "agg": "sum"}],
+          "filters": [],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 6, "y": 0, "width": 6, "height": 6}
+        },
+        {
+          "name": "Invoice p95 latency",
+          "description": "p95 observation latency over time.",
+          "view": "observations",
+          "dimensions": [],
+          "metrics": [{"measure": "latency", "agg": "p95"}],
+          "filters": [],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 0, "y": 6, "width": 6, "height": 6}
+        },
+        {
+          "name": "Invoice error count",
+          "description": "Observations with level ERROR.",
+          "view": "observations",
+          "dimensions": [],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {"type": "string", "column": "level", "operator": "=", "value": "ERROR"}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 6, "y": 6, "width": 6, "height": 6}
+        },
+        {
+          "name": "Cost code exact score",
+          "description": "Average cost_code_exact from eval publish. Empty until make eval-publish.",
+          "view": "scores-numeric",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "cost_code_exact"}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 0, "y": 12, "width": 6, "height": 6}
+        },
+        {
+          "name": "Retrieval top score",
+          "description": "Average retrieval_top_score by time.",
+          "view": "scores-numeric",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "retrieval_top_score"}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 6, "y": 12, "width": 6, "height": 6}
+        }
+      ]
+    },
+    {
+      "name": "POC - Client overview",
+      "description": "Client managers: automation versus review, human accuracy, cost per invoice in USD, and review reasons.",
+      "defaultDateRange": "30d",
+      "widgets": [
+        {
+          "name": "Client decision counts over time",
+          "description": "Count of decision scores approve versus review over time. REST cannot author the percentage formula; divide review or approve by the total in the UI if a percentage tile is needed.",
+          "view": "scores-categorical",
+          "dimensions": [{"field": "stringValue"}],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "decision"}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 0, "y": 0, "width": 6, "height": 6}
+        },
+        {
+          "name": "Client human decision accuracy",
+          "description": "Average human_decision_correct from weekly review. Empty until reviewers score traces.",
+          "view": "scores-boolean",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "human_decision_correct"}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 6, "y": 0, "width": 6, "height": 6}
+        },
+        {
+          "name": "Client human cost code accuracy",
+          "description": "Average human_cost_code_correct from weekly review. Empty until reviewers score traces.",
+          "view": "scores-boolean",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "human_cost_code_correct"}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 0, "y": 6, "width": 6, "height": 6}
+        },
+        {
+          "name": "Client generation cost USD",
+          "description": "Sum of totalCost in USD on cost_code.suggest and cost_code.suggest_repeat. Langfuse reports USD. A sterling figure is a conversion, not a Langfuse value.",
+          "view": "observations",
+          "dimensions": [],
+          "metrics": [{"measure": "totalCost", "agg": "sum"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": ["cost_code.suggest", "cost_code.suggest_repeat"]
+            }
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 6, "y": 6, "width": 6, "height": 6}
+        },
+        {
+          "name": "Client invoice count",
+          "description": "Count of root invoice.process observations. Pair with Client generation cost USD to compute cost per invoice. REST cannot author that division.",
+          "view": "observations",
+          "dimensions": [],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "invoice.process"},
+            {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": true}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 0, "y": 12, "width": 6, "height": 6}
+        },
+        {
+          "name": "Client review count by approval basis",
+          "description": "Count of approval_basis scores for invoices sent to review, grouped by basis. deterministic approvals are excluded.",
+          "view": "scores-categorical",
+          "dimensions": [{"field": "stringValue"}],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "approval_basis"},
+            {
+              "type": "stringOptions",
+              "column": "stringValue",
+              "operator": "none of",
+              "value": ["deterministic"]
+            }
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 6, "y": 12, "width": 6, "height": 6}
+        }
+      ]
+    },
+    {
+      "name": "POC - Engineering",
+      "description": "Builder view: step latency, WARNING counts, retrieval score, and key scores by prompt version or label tags.",
+      "defaultDateRange": "30d",
+      "widgets": [
+        {
+          "name": "Engineering p95 latency by step",
+          "description": "p95 latency grouped by observation name for the invoice steps.",
+          "view": "observations",
+          "dimensions": [{"field": "name"}],
+          "metrics": [{"measure": "latency", "agg": "p95"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": [
+                "invoice.process",
+                "policy.retrieve",
+                "cost_code.suggest",
+                "invoice.totals",
+                "policy.checks",
+                "cost_code.suggest_repeat"
+              ]
+            }
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 0, "y": 0, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering WARNING count by step",
+          "description": "WARNING observations grouped by observation name. statusMessage is not a dashboard dimension on Langfuse 4.107, so the step name is the flag type.",
+          "view": "observations",
+          "dimensions": [{"field": "name"}],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {"type": "string", "column": "level", "operator": "=", "value": "WARNING"}
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 6, "y": 0, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering retrieval top score by day",
+          "description": "Average retrieval_top_score over time. The time-series chart buckets by day for a 30-day range.",
+          "view": "scores-numeric",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "retrieval_top_score"}
+          ],
+          "chartType": "LINE_TIME_SERIES",
+          "placement": {"x": 0, "y": 6, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering confidence by prompt version",
+          "description": "Average model_confidence grouped by observationPromptVersion. Run scores are attached to cost_code.suggest so the generation prompt version is available.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "observationPromptVersion"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "model_confidence"}
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 6, "y": 6, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering confidence by prompt label",
+          "description": "Average model_confidence grouped by tags. Prompt label is not a dashboard dimension; runs are tagged prompt-label:<label> and prompt-version:<version>. The chart also shows document type and environment tags.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "tags"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "model_confidence"}
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 0, "y": 12, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering decision exact by prompt tags",
+          "description": "Average decision_exact from eval publish, grouped by tags. Empty until make eval-publish. Prompt label is carried as prompt-label:<label>.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "tags"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "decision_exact"}
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 6, "y": 12, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering cost code exact by prompt tags",
+          "description": "Average cost_code_exact from eval publish, grouped by tags. Empty until make eval-publish.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "tags"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "cost_code_exact"}
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 0, "y": 18, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering decision exact by prompt version",
+          "description": "Average decision_exact grouped by observationPromptVersion. Eval scores attach to the experiment task observation, which has no prompt version, so this tile fills only when those scores carry a prompt version.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "observationPromptVersion"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "decision_exact"}
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 6, "y": 18, "width": 6, "height": 6}
+        },
+        {
+          "name": "Engineering samples needed by metric",
+          "description": "Extra cases needed for a decisive verdict by metric. 0 = already decisive, -1 = unreachable. Use this to plan data collection.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "name"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": [
+                "samples_needed_cost_code_exact",
+                "samples_needed_decision_exact",
+                "samples_needed_retrieval_exact"
+              ]
+            }
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 0, "y": 24, "width": 12, "height": 6}
+        }
+      ]
+    },
+    {
+      "name": "POC - Sign-off",
+      "description": "Client sign-off view: measured accuracy with confidence intervals, acceptance gate verdicts, and sample sizes. See docs/eval-stats.md for how to interpret these statistics.",
+      "defaultDateRange": "30d",
+      "widgets": [
+        {
+          "name": "Sign-off cost code accuracy",
+          "description": "Cost code accuracy (point estimate). The proportion of invoices where the suggested cost code matched the expected code. See docs/eval-stats.md.",
+          "view": "scores-numeric",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "cost_code_exact"}
+          ],
+          "chartType": "NUMBER",
+          "placement": {"x": 0, "y": 0, "width": 4, "height": 4}
+        },
+        {
+          "name": "Sign-off decision accuracy",
+          "description": "Routing decision accuracy (point estimate). The proportion of invoices where approve/review matched the expected decision. See docs/eval-stats.md.",
+          "view": "scores-numeric",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "decision_exact"}
+          ],
+          "chartType": "NUMBER",
+          "placement": {"x": 4, "y": 0, "width": 4, "height": 4}
+        },
+        {
+          "name": "Sign-off retrieval accuracy",
+          "description": "Policy retrieval accuracy (point estimate). The proportion of invoices where retrieved policies matched the expected set. See docs/eval-stats.md.",
+          "view": "scores-numeric",
+          "dimensions": [],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "retrieval_exact"}
+          ],
+          "chartType": "NUMBER",
+          "placement": {"x": 8, "y": 0, "width": 4, "height": 4}
+        },
+        {
+          "name": "Accuracy with Wilson CI lower bound",
+          "description": "Accuracy point estimate and Wilson CI lower bound by metric. The CI lower bound is the conservative estimate suitable for go/no-go decisions. n, CI high in score metadata. See docs/eval-stats.md.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "name"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": [
+                "cost_code_exact",
+                "cost_code_exact_ci",
+                "decision_exact",
+                "decision_exact_ci",
+                "retrieval_exact",
+                "retrieval_exact_ci"
+              ]
+            }
+          ],
+          "chartType": "PIVOT_TABLE",
+          "hideRowTotals": true,
+          "placement": {"x": 0, "y": 4, "width": 12, "height": 6}
+        },
+        {
+          "name": "Sign-off overall gate verdict",
+          "description": "Overall acceptance gate verdict. pass = all criteria met, fail = at least one failed, inconclusive = sample too small. See docs/eval-stats.md.",
+          "view": "scores-categorical",
+          "dimensions": [{"field": "stringValue"}],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {"type": "string", "column": "name", "operator": "=", "value": "gate_overall"}
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 0, "y": 10, "width": 6, "height": 6}
+        },
+        {
+          "name": "Sign-off gate verdicts by criterion",
+          "description": "Gate verdicts for each acceptance criterion. Thresholds in score metadata. See config/acceptance.yaml and docs/eval-stats.md.",
+          "view": "scores-categorical",
+          "dimensions": [{"field": "name"}, {"field": "stringValue"}],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": ["gate_cost-code-exact", "gate_decision-exact", "gate_retrieval-exact", "gate_decision-hard"]
+            }
+          ],
+          "chartType": "PIVOT_TABLE",
+          "placement": {"x": 6, "y": 10, "width": 6, "height": 6}
+        },
+        {
+          "name": "Sign-off subset accuracy by tag",
+          "description": "Accuracy on tagged subsets (edge, adversarial). n and CI bounds in score metadata. See docs/eval-stats.md.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "name"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": [
+                "subset_edge_cost_code_exact",
+                "subset_adversarial_cost_code_exact",
+                "subset_edge_decision_exact",
+                "subset_adversarial_decision_exact"
+              ]
+            }
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 0, "y": 16, "width": 12, "height": 6}
+        },
+        {
+          "name": "Sign-off comparison verdicts",
+          "description": "McNemar verdicts vs baseline. better = significantly better, worse = regression, not distinguishable = sample too small. p-value, fixed, broken in score metadata. See docs/eval-stats.md.",
+          "view": "scores-categorical",
+          "dimensions": [{"field": "name"}, {"field": "stringValue"}],
+          "metrics": [{"measure": "count", "agg": "count"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": [
+                "compare_cost_code_exact",
+                "compare_decision_exact",
+                "compare_retrieval_exact"
+              ]
+            }
+          ],
+          "chartType": "PIVOT_TABLE",
+          "placement": {"x": 0, "y": 22, "width": 12, "height": 6}
+        },
+        {
+          "name": "Sign-off samples needed for decisive verdict",
+          "description": "Extra cases needed to reach a decisive pass or fail verdict, by metric. 0 = already decisive, -1 = unreachable at current rate. See docs/eval-stats.md.",
+          "view": "scores-numeric",
+          "dimensions": [{"field": "name"}],
+          "metrics": [{"measure": "value", "agg": "avg"}],
+          "filters": [
+            {
+              "type": "stringOptions",
+              "column": "name",
+              "operator": "any of",
+              "value": [
+                "samples_needed_cost_code_exact",
+                "samples_needed_decision_exact",
+                "samples_needed_retrieval_exact"
+              ]
+            }
+          ],
+          "chartType": "HORIZONTAL_BAR",
+          "placement": {"x": 0, "y": 28, "width": 12, "height": 6}
+        }
+      ]
+    }
+  ]
+}

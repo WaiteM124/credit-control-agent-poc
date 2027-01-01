@@ -1,0 +1,11 @@
+{
+  "invoice_id": "INV-1002",
+  "supplier_name": "Sample Rail Co",
+  "invoice_date": "2026-06-16",
+  "currency": "GBP",
+  "net_amount": 400.0,
+  "vat_amount": 80.0,
+  "gross_amount": 480.0,
+  "description": "Staff rail travel and hotel for a York meeting",
+  "document_type": "invoice"
+}

@@ -1,0 +1,16 @@
+---
+description: Terraform and infrastructure standards
+globs: **/*.tf,**/*.tfvars,**/*.tfvars.example,**/*.hcl
+alwaysApply: false
+---
+
+# Terraform standards
+
+Canonical detail: `AGENTS.md`.
+
+- Azure Terraform for private Langfuse lives under `infra/terraform/`. Validate only unless Miles asks for a deployment. The unused AWS skeleton was removed.
+- All infrastructure is code. No console-driven resource changes.
+- Never commit secret values or real cloud account IDs. Prefer data sources (for example `data.azurerm_client_config`) and placeholders such as `<TENANT_ID>` or `<STATE_STORAGE_ACCOUNT>` in examples.
+- Keep state and `.tfvars` with real values out of git (see `.gitignore`).
+- Before finishing: `terraform fmt -check -recursive`, `terraform init -backend=false`, and `terraform validate`. CI runs those when `infra/**` changes.
+- Keep infrastructure PRs intentional and small.

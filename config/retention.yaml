@@ -1,0 +1,12 @@
+# Retention in days. Local Langfuse uses LANGFUSE_INIT_PROJECT_RETENTION.
+# Azure uses infra/terraform retention_days. Export files are deleted by make purge-exports.
+environments:
+  local:
+    langfuse_days: 30
+    export_days: 30
+  staging:
+    langfuse_days: 30
+    export_days: 30
+  production:
+    langfuse_days: 30
+    export_days: 30

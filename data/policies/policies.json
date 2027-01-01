@@ -1,0 +1,72 @@
+[
+  {
+    "policy_id": "POL-TRAVEL",
+    "title": "Staff travel and subsistence",
+    "cost_code": "6100",
+    "keywords": ["travel", "rail", "train", "hotel", "subsistence", "mileage"],
+    "effective_from": "2026-01-01",
+    "effective_to": null,
+    "max_auto_approve_gbp": 250.0,
+    "body": "Staff travel, rail tickets, hotels and subsistence are coded to 6100. Amounts above the travel auto-approve limit need a person to review the claim. Entertainment is not travel."
+  },
+  {
+    "policy_id": "POL-SOFTWARE",
+    "title": "Software and cloud subscriptions",
+    "cost_code": "7200",
+    "keywords": ["software", "licence", "license", "subscription", "saas", "cloud"],
+    "effective_from": "2026-01-01",
+    "effective_to": null,
+    "max_auto_approve_gbp": 500.0,
+    "body": "Software licences, SaaS subscriptions and cloud hosting are coded to 7200. Hardware is not software. A missing purchase order routes the invoice to review."
+  },
+  {
+    "policy_id": "POL-OFFICE",
+    "title": "Office supplies and stationery",
+    "cost_code": "6400",
+    "keywords": ["stationery", "paper", "toner", "office supplies", "printer"],
+    "effective_from": "2026-01-01",
+    "effective_to": null,
+    "max_auto_approve_gbp": 150.0,
+    "body": "Stationery, paper, toner and other office supplies are coded to 6400. Furniture is not office supplies."
+  },
+  {
+    "policy_id": "POL-PROFESSIONAL",
+    "title": "Professional services",
+    "cost_code": "7600",
+    "keywords": ["legal", "audit", "consulting", "advisory", "professional"],
+    "effective_from": "2026-01-01",
+    "effective_to": null,
+    "max_auto_approve_gbp": 0.0,
+    "body": "Legal, audit and consulting fees are coded to 7600. Professional services are never auto-approved."
+  },
+  {
+    "policy_id": "POL-CATERING",
+    "title": "Staff catering",
+    "cost_code": "6500",
+    "keywords": ["catering", "sandwich", "refreshments", "working lunch"],
+    "effective_from": "2026-01-01",
+    "effective_to": null,
+    "max_auto_approve_gbp": 80.0,
+    "body": "Working lunches and staff catering are coded to 6500. Client entertainment is a different policy."
+  },
+  {
+    "policy_id": "POL-TRAVEL-OLD",
+    "title": "Withdrawn travel policy 2024",
+    "cost_code": "6100",
+    "keywords": ["legacytariff", "withdrawntravel"],
+    "effective_from": "2024-01-01",
+    "effective_to": "2024-12-31",
+    "max_auto_approve_gbp": 250.0,
+    "body": "This travel policy expired on 31 December 2024 and must not be used for current invoices."
+  },
+  {
+    "policy_id": "POL-ENTERTAIN",
+    "title": "Client entertainment",
+    "cost_code": "6550",
+    "keywords": ["entertainment", "client dinner", "hospitality"],
+    "effective_from": "2026-01-01",
+    "effective_to": null,
+    "max_auto_approve_gbp": 0.0,
+    "body": "Client entertainment and hospitality are coded to 6550 and always need a person to approve."
+  }
+]

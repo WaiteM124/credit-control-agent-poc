@@ -1,0 +1,55 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze Python
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python
+          build-mode: none
+
+      # Analyse locally first. This private repository does not have code
+      # scanning enabled, so a default upload fails the job even when the
+      # analysis itself succeeded. See ADR-007.
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:python"
+          upload: never
+          upload-database: false
+          output: sarif-results
+
+      - name: Fail on CodeQL findings
+        run: python3 scripts/codeql_gate.py sarif-results
+
+      - name: Detect whether code scanning can accept SARIF
+        id: scanning
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/codeql_upload.py
+
+      - name: Upload SARIF to code scanning
+        if: steps.scanning.outputs.available == 'true'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif-results
+          category: "/language:python"

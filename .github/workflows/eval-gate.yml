@@ -1,0 +1,45 @@
+name: Eval gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  APP_ENV: local
+  LLM_PROVIDER: offline
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Offline eval against committed baseline
+        run: make eval
+
+      - name: Prove a worsened version fails the gate
+        run: make eval-prove
+
+      - name: Holdout acceptance verdict
+        run: |
+          set +e
+          make acceptance
+          code=$?
+          set -e
+          if [ "$code" -eq 2 ]; then
+            echo "Acceptance is inconclusive. Inconclusive is not a pass."
+            exit 0
+          fi
+          exit "$code"

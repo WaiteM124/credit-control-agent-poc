@@ -1,0 +1,19 @@
+{
+  "invoice_id": "INV-1001",
+  "supplier_name": "Northwind Sample Supplies Ltd",
+  "supplier_email": "billing@example.test",
+  "supplier_phone": "01632 960111",
+  "supplier_address": "1 Sample Street, York, YO1 7HH",
+  "vat_number": "GB123456789",
+  "sort_code": "00-00-00",
+  "account_number": "12345678",
+  "iban": "GB82WEST12345698765432",
+  "invoice_date": "2026-06-15",
+  "currency": "GBP",
+  "net_amount": 80.0,
+  "vat_amount": 16.0,
+  "gross_amount": 96.0,
+  "description": "Annual software licence subscription for the finance team",
+  "document_type": "invoice",
+  "notes": "Contact Ms Jane Example if the purchase order is missing."
+}
