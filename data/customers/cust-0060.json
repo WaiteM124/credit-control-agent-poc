@@ -1,0 +1,55 @@
+{
+  "customer_id": "CUST-0060",
+  "name": "Integrity FM Solutions",
+  "account_status": "active",
+  "credit_limit_gbp": 10000,
+  "current_balance_gbp": 3834.42,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-CUST-0060-001",
+      "name": "James Smith",
+      "role": "Accounts Payable",
+      "email": "james.smith@example.test",
+      "phone": "020 7946 7761",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 3834.42,
+    "items": [
+      {
+        "invoice_id": "INV-0060-001",
+        "invoice_date": "2026-10-14",
+        "due_date": "2026-11-13",
+        "days_overdue": 49,
+        "amount_gbp": 3834.42,
+        "description": "Security services contract",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 30,
+    "promises_to_pay": [
+      {
+        "promise_date": "2026-12-12",
+        "promised_amount_gbp": 3834.42,
+        "promised_by_date": "2026-12-22",
+        "kept": false,
+        "notes": "Payment not received by promised date"
+      }
+    ],
+    "previous_contacts": [],
+    "long_standing_customer": false,
+    "years_as_customer": 4,
+    "notes": null
+  },
+  "disputes": []
+}

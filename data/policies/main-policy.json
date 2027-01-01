@@ -1,0 +1,25 @@
+{
+  "policy_id": "POLICY-MAIN",
+  "name": "UK Credit Control Policy",
+  "description": "Standard credit control policy for UK facilities services accounts receivable.",
+  "rules": {
+    "chaser_days_thresholds": {
+      "first": 1,
+      "second": 30,
+      "final": 60
+    },
+    "minimum_chase_threshold_gbp": 10.00,
+    "max_instalments": 12,
+    "max_plan_amount_gbp": 50000.00,
+    "account_stop_threshold_gbp": 10000.00,
+    "account_stop_days_overdue": 90,
+    "escalation_required": {
+      "vulnerable_customer": true,
+      "insolvency_signal": true,
+      "plan_outside_policy": true,
+      "no_valid_contact": true
+    }
+  },
+  "source": "synthetic",
+  "licence": "CC0-1.0"
+}

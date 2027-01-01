@@ -155,12 +155,19 @@ def main(argv: list[str] | None = None) -> int:
     from evals.drill import set_drill_from_cli
 
     parser = argparse.ArgumentParser(description="Holdout acceptance verdict")
+    default_report = str(ROOT / "evals" / "reports" / "latest.json")
     parser.add_argument(
         "--report",
+        default=default_report,
         help=(
-            "Saved eval report JSON from make eval or make eval-model. "
-            "When omitted, scores the holdout with the labelled offline model."
+            f"Saved eval report JSON to score. Default: {default_report}. "
+            "Pass an empty string to run a fresh eval with the labelled offline model."
         ),
+    )
+    parser.add_argument(
+        "--rescore",
+        action="store_true",
+        help="Rescore predictions from the saved report without running the model.",
     )
     parser.add_argument(
         "--drill-degrade-fraction",
@@ -179,8 +186,13 @@ def main(argv: list[str] | None = None) -> int:
         force_hard_fail=args.drill_force_hard_fail or None,
     )
     rows: list[dict[str, Any]] | None
-    if args.report:
-        rows, proportions = _rows_and_proportions_from_saved_report(Path(args.report))
+    report_path = Path(args.report) if args.report else None
+    if report_path and report_path.is_file():
+        rows, proportions = _rows_and_proportions_from_saved_report(report_path)
+    elif args.rescore and report_path:
+        # --rescore without a valid report file is an error
+        print(f"Error: report file not found: {report_path}", file=sys.stderr)
+        return 1
     else:
         _current, _regressions, proportions = run_eval(fail_on_regression=False, split="holdout")
         latest = ROOT / "evals" / "reports" / "latest.json"

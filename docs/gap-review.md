@@ -2,7 +2,7 @@
 
 Review of `WaiteM124/langfuse-poc-starter` on 30 December 2026, against the practice needed to run a client AI proof of concept with evals, tracing and delivery. The original audit did not implement the gaps. The six kit-side Must gaps listed under Done were implemented after that review.
 
-The sample is a synthetic invoice cost-coding workflow on self-hosted Langfuse 4.107. Offline scores from `offline-deterministic-invoice-coder` are not real model quality.
+The sample is a synthetic credit control workflow on self-hosted Langfuse 4.107. Offline scores from `offline-deterministic-credit-control-agent` are not real model quality.
 
 ## Already covered
 

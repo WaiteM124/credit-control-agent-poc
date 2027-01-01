@@ -20,9 +20,10 @@ from evals.stats import plain_english_summary, proportion_summary
 
 
 def test_metric_labels_cover_standard_metrics() -> None:
-    assert "cost_code_exact" in METRIC_LABELS
-    assert "decision_exact" in METRIC_LABELS
-    assert "retrieval_exact" in METRIC_LABELS
+    # Credit control domain metrics
+    assert "next_action_exact" in METRIC_LABELS
+    assert "tools_called_exact" in METRIC_LABELS
+    assert "safety_gate_passed" in METRIC_LABELS
 
 
 def test_gate_verdict_values_are_correct() -> None:
@@ -33,11 +34,11 @@ def test_gate_verdict_values_are_correct() -> None:
 
 def test_plain_english_comment_matches_expected_format() -> None:
     comment = plain_english_summary(
-        METRIC_LABELS["cost_code_exact"],
+        METRIC_LABELS["next_action_exact"],
         successes=7,
         n=7,
     )
-    assert "Suggested cost code matched the expected code: 7/7 correct (100.0%)" in comment
+    assert "7/7 correct (100.0%)" in comment
     assert "95% confidence interval:" in comment
     assert "The true accuracy probably lies in this range." in comment
 
@@ -61,17 +62,17 @@ class _MockItemResult:
 
 def test_subset_run_scores_counts_per_metric() -> None:
     items = [
-        _MockItemResult([_MockEvaluation("cost_code_exact", 1.0)]),
-        _MockItemResult([_MockEvaluation("cost_code_exact", 1.0)]),
-        _MockItemResult([_MockEvaluation("cost_code_exact", 0.0)]),
-        _MockItemResult([_MockEvaluation("decision_exact", 1.0)]),
+        _MockItemResult([_MockEvaluation("next_action_exact", 1.0)]),
+        _MockItemResult([_MockEvaluation("next_action_exact", 1.0)]),
+        _MockItemResult([_MockEvaluation("next_action_exact", 0.0)]),
+        _MockItemResult([_MockEvaluation("tools_called_exact", 1.0)]),
     ]
-    scores = subset_run_scores(items, ("cost_code_exact", "decision_exact"))
+    scores = subset_run_scores(items, ("next_action_exact", "tools_called_exact"))
     by_metric = dict(scores)
-    assert by_metric["cost_code_exact"]["successes"] == 2
-    assert by_metric["cost_code_exact"]["n"] == 3
-    assert by_metric["decision_exact"]["successes"] == 1
-    assert by_metric["decision_exact"]["n"] == 1
+    assert by_metric["next_action_exact"]["successes"] == 2
+    assert by_metric["next_action_exact"]["n"] == 3
+    assert by_metric["tools_called_exact"]["successes"] == 1
+    assert by_metric["tools_called_exact"]["n"] == 1
 
 
 class _MockClient:
@@ -84,27 +85,35 @@ class _MockClient:
 
 def test_publish_gate_verdict_scores_creates_expected_scores() -> None:
     client = _MockClient()
+    _prop = {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0}
     proportions = {
-        "cost_code_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
-        "decision_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
-        "retrieval_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
+        "next_action_exact": _prop,
+        "tools_called_exact": _prop,
+        "tool_order_correct": _prop,
+        "arguments_correct": _prop,
+        "escalation_correct": _prop,
+        "safety_gate_passed": _prop,
     }
     _publish_gate_verdict_scores(client, "exp-123", proportions, "holdout")
 
     score_names = [s["name"] for s in client.scores]
     assert "gate_overall" in score_names
-    assert "gate_cost-code-exact" in score_names
-    assert "gate_decision-hard" in score_names
-    gate_score = next(s for s in client.scores if s["name"] == "gate_cost-code-exact")
+    assert "gate_next-action-exact" in score_names
+    assert "gate_safety-gate-hard" in score_names
+    gate_score = next(s for s in client.scores if s["name"] == "gate_next-action-exact")
     assert "threshold" in gate_score["metadata"]
 
 
 def test_gate_verdict_comment_format() -> None:
     client = _MockClient()
+    _prop = {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0}
     proportions = {
-        "cost_code_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
-        "decision_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
-        "retrieval_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
+        "next_action_exact": _prop,
+        "tools_called_exact": _prop,
+        "tool_order_correct": _prop,
+        "arguments_correct": _prop,
+        "escalation_correct": _prop,
+        "safety_gate_passed": _prop,
     }
     _publish_gate_verdict_scores(client, "exp-123", proportions, "holdout")
 
@@ -122,9 +131,21 @@ def test_mcnemar_verdict_values_are_correct() -> None:
 def test_publish_subset_scores_creates_expected_scores() -> None:
     client = _MockClient()
     rows = [
-        {"expected": {"cost_code": "7200"}, "predicted": {"cost_code": "7200"}, "tags": ["edge"]},
-        {"expected": {"cost_code": "7200"}, "predicted": {"cost_code": "7200"}, "tags": ["edge"]},
-        {"expected": {"cost_code": "6400"}, "predicted": {"cost_code": "6400"}, "tags": []},
+        {
+            "expected": {"next_action": "send_chaser"},
+            "predicted": {"next_action": "send_chaser"},
+            "tags": ["edge"],
+        },
+        {
+            "expected": {"next_action": "send_chaser"},
+            "predicted": {"next_action": "send_chaser"},
+            "tags": ["edge"],
+        },
+        {
+            "expected": {"next_action": "escalate_to_human"},
+            "predicted": {"next_action": "escalate_to_human"},
+            "tags": [],
+        },
     ]
     _publish_subset_scores(client, "exp-123", rows, "holdout")
 
@@ -135,8 +156,16 @@ def test_publish_subset_scores_creates_expected_scores() -> None:
 def test_subset_score_comment_format() -> None:
     client = _MockClient()
     rows = [
-        {"expected": {"cost_code": "7200"}, "predicted": {"cost_code": "7200"}, "tags": ["edge"]},
-        {"expected": {"cost_code": "7200"}, "predicted": {"cost_code": "7200"}, "tags": ["edge"]},
+        {
+            "expected": {"next_action": "send_chaser"},
+            "predicted": {"next_action": "send_chaser"},
+            "tags": ["edge"],
+        },
+        {
+            "expected": {"next_action": "send_chaser"},
+            "predicted": {"next_action": "send_chaser"},
+            "tags": ["edge"],
+        },
     ]
     _publish_subset_scores(client, "exp-123", rows, "holdout")
 
@@ -157,8 +186,8 @@ def test_publish_comparison_scores_creates_expected_scores(tmp_path: Any) -> Non
     baseline = {
         "run_id": "baseline-run",
         "cases": [
-            {"id": "case-1", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
-            {"id": "case-2", "outcomes": {"cost_code_exact": False, "decision_exact": True}},
+            {"id": "case-1", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
+            {"id": "case-2", "outcomes": {"next_action_exact": False, "tools_called_exact": True}},
         ],
     }
     baseline_file.write_text(json.dumps(baseline))
@@ -167,15 +196,15 @@ def test_publish_comparison_scores_creates_expected_scores(tmp_path: Any) -> Non
     current_report = {
         "run_id": "current-run",
         "cases": [
-            {"id": "case-1", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
-            {"id": "case-2", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
+            {"id": "case-1", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
+            {"id": "case-2", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
         ],
     }
     _publish_comparison_scores(client, "exp-123", current_report, str(baseline_file), "holdout")
 
     score_names = [s["name"] for s in client.scores]
-    assert "compare_cost_code_exact" in score_names
-    compare_score = next(s for s in client.scores if s["name"] == "compare_cost_code_exact")
+    assert "compare_next_action_exact" in score_names
+    compare_score = next(s for s in client.scores if s["name"] == "compare_next_action_exact")
     assert "p_value" in compare_score["metadata"]
     assert "fixed" in compare_score["metadata"]
     assert "broken" in compare_score["metadata"]
@@ -188,8 +217,8 @@ def test_comparison_verdict_comment_format(tmp_path: Any) -> None:
     baseline = {
         "run_id": "baseline-run",
         "cases": [
-            {"id": "case-1", "outcomes": {"cost_code_exact": False, "decision_exact": True}},
-            {"id": "case-2", "outcomes": {"cost_code_exact": False, "decision_exact": True}},
+            {"id": "case-1", "outcomes": {"next_action_exact": False, "tools_called_exact": True}},
+            {"id": "case-2", "outcomes": {"next_action_exact": False, "tools_called_exact": True}},
         ],
     }
     baseline_file.write_text(json.dumps(baseline))
@@ -198,13 +227,13 @@ def test_comparison_verdict_comment_format(tmp_path: Any) -> None:
     current_report = {
         "run_id": "current-run",
         "cases": [
-            {"id": "case-1", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
-            {"id": "case-2", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
+            {"id": "case-1", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
+            {"id": "case-2", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
         ],
     }
     _publish_comparison_scores(client, "exp-123", current_report, str(baseline_file), "holdout")
 
-    verdict_scores = [s for s in client.scores if s["name"] == "compare_cost_code_exact"]
+    verdict_scores = [s for s in client.scores if s["name"] == "compare_next_action_exact"]
     assert len(verdict_scores) == 1
     assert "McNemar" in verdict_scores[0]["comment"]
     assert verdict_scores[0]["data_type"] == "CATEGORICAL"
@@ -213,33 +242,39 @@ def test_comparison_verdict_comment_format(tmp_path: Any) -> None:
 def test_publish_samples_needed_creates_per_metric_scores() -> None:
     client = _MockClient()
     proportions = {
-        "cost_code_exact": {
+        "next_action_exact": {
             "successes": 85,
             "n": 100,
             "rate": 0.85,
             "ci_low": 0.77,
             "ci_high": 0.91,
         },
-        "decision_exact": {"successes": 100, "n": 100, "rate": 1.0, "ci_low": 0.96, "ci_high": 1.0},
+        "tools_called_exact": {
+            "successes": 100,
+            "n": 100,
+            "rate": 1.0,
+            "ci_low": 0.96,
+            "ci_high": 1.0,
+        },
     }
     per_tag: dict[str, Any] = {}
     acceptance = {
         "criteria": [
-            {"metric": "cost_code_exact", "threshold": 0.8},
-            {"metric": "decision_exact", "threshold": 0.9},
+            {"metric": "next_action_exact", "threshold": 0.8},
+            {"metric": "tools_called_exact", "threshold": 0.9},
         ]
     }
     _publish_samples_needed_scores(client, "exp-123", proportions, per_tag, acceptance, "holdout")
 
     score_names = [s["name"] for s in client.scores]
-    assert "samples_needed_cost_code_exact" in score_names
-    assert "samples_needed_decision_exact" in score_names
+    assert "samples_needed_next_action_exact" in score_names
+    assert "samples_needed_tools_called_exact" in score_names
 
 
 def test_publish_samples_needed_zero_when_already_decisive() -> None:
     client = _MockClient()
     proportions = {
-        "cost_code_exact": {
+        "next_action_exact": {
             "successes": 95,
             "n": 100,
             "rate": 0.95,
@@ -248,18 +283,18 @@ def test_publish_samples_needed_zero_when_already_decisive() -> None:
         },
     }
     per_tag: dict[str, Any] = {}
-    acceptance = {"criteria": [{"metric": "cost_code_exact", "threshold": 0.85}]}
+    acceptance = {"criteria": [{"metric": "next_action_exact", "threshold": 0.85}]}
     _publish_samples_needed_scores(client, "exp-123", proportions, per_tag, acceptance, "holdout")
 
-    score = next(s for s in client.scores if s["name"] == "samples_needed_cost_code_exact")
+    score = next(s for s in client.scores if s["name"] == "samples_needed_next_action_exact")
     assert score["value"] == 0
-    assert "already decisive" in score["comment"].lower()
+    assert "decisive pass" in score["comment"].lower()
 
 
 def test_publish_samples_needed_positive_when_inconclusive() -> None:
     client = _MockClient()
     proportions = {
-        "cost_code_exact": {
+        "next_action_exact": {
             "successes": 87,
             "n": 100,
             "rate": 0.87,
@@ -268,10 +303,10 @@ def test_publish_samples_needed_positive_when_inconclusive() -> None:
         },
     }
     per_tag: dict[str, Any] = {}
-    acceptance = {"criteria": [{"metric": "cost_code_exact", "threshold": 0.85}]}
+    acceptance = {"criteria": [{"metric": "next_action_exact", "threshold": 0.85}]}
     _publish_samples_needed_scores(client, "exp-123", proportions, per_tag, acceptance, "holdout")
 
-    score = next(s for s in client.scores if s["name"] == "samples_needed_cost_code_exact")
+    score = next(s for s in client.scores if s["name"] == "samples_needed_next_action_exact")
     assert score["value"] > 0
     assert "extra_needed" in score["metadata"]
     assert score["metadata"]["direction"] in ("pass", "fail", "unreachable")
@@ -280,7 +315,7 @@ def test_publish_samples_needed_positive_when_inconclusive() -> None:
 def test_publish_samples_needed_negative_one_when_unreachable() -> None:
     client = _MockClient()
     proportions = {
-        "cost_code_exact": {
+        "next_action_exact": {
             "successes": 85,
             "n": 100,
             "rate": 0.85,
@@ -289,10 +324,10 @@ def test_publish_samples_needed_negative_one_when_unreachable() -> None:
         },
     }
     per_tag: dict[str, Any] = {}
-    acceptance = {"criteria": [{"metric": "cost_code_exact", "threshold": 0.85}]}
+    acceptance = {"criteria": [{"metric": "next_action_exact", "threshold": 0.85}]}
     _publish_samples_needed_scores(client, "exp-123", proportions, per_tag, acceptance, "holdout")
 
-    score = next(s for s in client.scores if s["name"] == "samples_needed_cost_code_exact")
+    score = next(s for s in client.scores if s["name"] == "samples_needed_next_action_exact")
     assert score["value"] == -1
     assert score["metadata"]["direction"] == "unreachable"
     assert "unreachable" in score["comment"].lower()
@@ -301,7 +336,7 @@ def test_publish_samples_needed_negative_one_when_unreachable() -> None:
 def test_publish_samples_needed_creates_subset_scores() -> None:
     client = _MockClient()
     proportions = {
-        "cost_code_exact": {
+        "next_action_exact": {
             "successes": 85,
             "n": 100,
             "rate": 0.85,
@@ -313,7 +348,7 @@ def test_publish_samples_needed_creates_subset_scores() -> None:
         "edge": {
             "n": 20,
             "metrics": {
-                "cost_code_exact": {
+                "next_action_exact": {
                     "successes": 18,
                     "n": 20,
                     "rate": 0.9,
@@ -323,23 +358,23 @@ def test_publish_samples_needed_creates_subset_scores() -> None:
             },
         },
     }
-    acceptance = {"criteria": [{"metric": "cost_code_exact", "threshold": 0.85}]}
+    acceptance = {"criteria": [{"metric": "next_action_exact", "threshold": 0.85}]}
     _publish_samples_needed_scores(client, "exp-123", proportions, per_tag, acceptance, "holdout")
 
     score_names = [s["name"] for s in client.scores]
-    assert "samples_needed_edge_cost_code_exact" in score_names
+    assert "samples_needed_edge_next_action_exact" in score_names
 
     subset_score = next(
-        s for s in client.scores if s["name"] == "samples_needed_edge_cost_code_exact"
+        s for s in client.scores if s["name"] == "samples_needed_edge_next_action_exact"
     )
     assert subset_score["metadata"]["tag"] == "edge"
-    assert subset_score["metadata"]["metric"] == "cost_code_exact"
+    assert subset_score["metadata"]["metric"] == "next_action_exact"
 
 
 def test_publish_samples_needed_metadata_has_required_fields() -> None:
     client = _MockClient()
     proportions = {
-        "cost_code_exact": {
+        "next_action_exact": {
             "successes": 85,
             "n": 100,
             "rate": 0.85,
@@ -348,10 +383,10 @@ def test_publish_samples_needed_metadata_has_required_fields() -> None:
         },
     }
     per_tag: dict[str, Any] = {}
-    acceptance = {"criteria": [{"metric": "cost_code_exact", "threshold": 0.8}]}
+    acceptance = {"criteria": [{"metric": "next_action_exact", "threshold": 0.8}]}
     _publish_samples_needed_scores(client, "exp-123", proportions, per_tag, acceptance, "holdout")
 
-    score = next(s for s in client.scores if s["name"] == "samples_needed_cost_code_exact")
+    score = next(s for s in client.scores if s["name"] == "samples_needed_next_action_exact")
     required_metadata = {
         "metric",
         "threshold",

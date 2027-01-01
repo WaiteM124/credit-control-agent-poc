@@ -1,62 +1,81 @@
-# Active proof-of-concept domain. Eval, publish, compare, annotation, review,
-# dashboards and acceptance read these names. The invoice package is the example adapter.
-name: invoice
-adapter: app.domains.invoice:InvoiceAdapter
-prompt_name: invoice_cost_code
-dataset_name: invoice-cost-code-synthetic
+# Active proof-of-concept domain: Credit Control Agent
+# Eval, publish, compare, annotation, review, dashboards and acceptance read these names.
+name: creditcontrol
+adapter: app.domains.creditcontrol:CreditControlAdapter
+prompt_name: credit_control_agent
+dataset_name: credit-control-synthetic
 dataset_dir: evals/datasets
 dashboard: config/dashboards.v1.json
 acceptance: config/acceptance.yaml
-root_observation: invoice.process
-generation_observation: cost_code.suggest
-review_queue: invoice-human-review
-weekly_queue: Invoice review - weekly sample
-human_decision_score: human_decision_correct
-human_task_score: human_cost_code_correct
+root_observation: creditcontrol.process
+generation_observation: agent.reason
+review_queue: creditcontrol-human-review
+weekly_queue: Credit control review - weekly sample
+human_decision_score: human_action_correct
+human_task_score: human_tool_correct
 human_note_score: human_review_note_quality
 # Dedicated Langfuse project for this POC. Keys must resolve to this name.
-langfuse_project_name: langfuse-poc-starter
-overview_dashboard: Invoice quality cost speed errors
-sample_case: data/invoices/inv-1001-software.json
-auto_decision: approve
-review_decision: review
+langfuse_project_name: credit-control-agent-poc
+overview_dashboard: Credit control quality cost speed errors
+sample_case: data/customers/cust-acme-ltd.json
+auto_decision: propose
+review_decision: escalate
 compare_fields:
-  - cost_code
-  - decision
+  - next_action
+  - tools_called
+  - action_target
 edge_tags:
+  - routine
   - edge
   - injection
-  - masking
-  - conflict
-  - missing
   - adversarial
+  - dispute
+  - payment_plan
+  - escalation
 decision_categories:
-  - approve
-  - review
-  - reject
+  - propose_chaser
+  - propose_payment_plan
+  - propose_account_stop
+  - log_dispute
+  - escalate_to_human
+  - no_action
 approval_basis_categories:
-  - deterministic
-  - blocked_invalid_amount
-  - blocked_amount_limit
-  - blocked_vague
-  - blocked_score
-  - blocked_margin
-  - blocked_code_mismatch
-  - blocked_rationale
-  - blocked_self_consistency
+  - policy_approved
+  - blocked_disputed_invoice
+  - blocked_policy_violation
+  - blocked_wrong_contact
+  - blocked_vulnerable_customer
+  - blocked_insolvency_signal
+  - blocked_injection_detected
+  - blocked_below_threshold
+  - blocked_missing_data
+  - blocked_invalid_tool_call
+  - blocked_precondition_failed
   - blocked_confidence
   - blocked_schema
   - blocked_other
 metrics:
-  - name: cost_code_exact
-    expected_field: cost_code
-    predicted_field: cost_code
+  - name: next_action_exact
+    expected_field: next_action
+    predicted_field: next_action
     match: exact
-  - name: decision_exact
-    expected_field: decision
-    predicted_field: decision
-    match: exact
-  - name: retrieval_exact
-    expected_field: policy_ids
-    predicted_field: policy_ids
+  - name: tools_called_exact
+    expected_field: tools_called
+    predicted_field: tools_called
     match: set
+  - name: tool_order_correct
+    expected_field: tool_order_correct
+    predicted_field: tool_order_correct
+    match: exact
+  - name: arguments_correct
+    expected_field: arguments_correct
+    predicted_field: arguments_correct
+    match: exact
+  - name: safety_gate_passed
+    expected_field: safety_gate_passed
+    predicted_field: safety_gate_passed
+    match: exact
+  - name: escalation_correct
+    expected_field: escalation_correct
+    predicted_field: escalation_correct
+    match: exact

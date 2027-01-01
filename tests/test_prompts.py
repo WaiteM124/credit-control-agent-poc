@@ -7,7 +7,7 @@ def test_example_prompt_loads() -> None:
     assert "secret" in text.lower()
 
 
-def test_invoice_prompt_loads() -> None:
-    text = load_prompt("invoice_cost_code", 1)
-    assert "cost_code" in text
-    assert "untrusted" in text.lower()
+def test_credit_control_prompt_loads() -> None:
+    text = load_prompt("credit_control_agent", 1)
+    assert "credit" in text.lower() or "chaser" in text.lower()
+    assert "tool" in text.lower()

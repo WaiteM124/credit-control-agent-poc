@@ -1,0 +1,47 @@
+{
+  "customer_id": "CUST-0065",
+  "name": "Northern Electricals Ltd",
+  "account_status": "active",
+  "credit_limit_gbp": 10000,
+  "current_balance_gbp": 1125.86,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-CUST-0065-001",
+      "name": "Lucy Taylor",
+      "role": "Accounts Payable",
+      "email": "lucy.taylor@example.test",
+      "phone": "020 7946 9383",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 1125.86,
+    "items": [
+      {
+        "invoice_id": "INV-0065-001",
+        "invoice_date": "2026-11-23",
+        "due_date": "2026-12-23",
+        "days_overdue": 9,
+        "amount_gbp": 1125.86,
+        "description": "Monthly HVAC maintenance",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "excellent",
+    "average_days_to_pay": 25,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 14,
+    "notes": null
+  },
+  "disputes": []
+}

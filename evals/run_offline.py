@@ -230,7 +230,7 @@ def render_markdown(
 
 def write_run_report(report: dict[str, Any], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
 
 
 def prediction_fields() -> tuple[str, ...]:
@@ -384,7 +384,7 @@ def write_checkpoint(
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"identity": identity, "cases": cases}
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    tmp.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
     tmp.replace(path)
 
 
@@ -629,6 +629,7 @@ def _run_eval_body(
                 "per_tag": extras["per_tag"],
             },
             indent=2,
+            default=str,
         )
     )
     print(markdown)

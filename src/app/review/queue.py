@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from app.domain_config import load_domain
-from app.invoice.models import Invoice, WorkflowResult
 from app.paths import repo_root
 from app.settings import Settings
 from app.tracing.client import Tracer
@@ -24,22 +23,24 @@ def queue_path(settings: Settings) -> Path:
 
 
 def enqueue_review(
-    result: WorkflowResult,
-    invoice: Invoice,
+    result: Any,
+    case_data: dict[str, Any],
     *,
     settings: Settings,
     tracer: Tracer,
 ) -> None:
+    """Enqueue a case for human review.
+
+    Works with any workflow result that has trace_id and review_required.
+    """
     record = {
         "queued_at": datetime.now(UTC).isoformat(),
-        "invoice_id": invoice.invoice_id,
-        "trace_id": result.trace_id,
-        "decision": result.decision,
-        "reasons": result.reasons,
-        "cost_code": result.cost_code,
-        "retrieved_policy_ids": result.retrieved_policy_ids,
-        "invoice": invoice.model_dump(mode="json"),
-        "invoice_masked": mask_value(invoice.model_dump(mode="json")),
+        "case_id": case_data.get("case_id") or case_data.get("id"),
+        "trace_id": getattr(result, "trace_id", None),
+        "next_action": getattr(result, "next_action", None),
+        "blocked_reasons": getattr(result, "blocked_reasons", []),
+        "case_data": case_data,
+        "case_data_masked": mask_value(case_data),
         "status": "pending",
     }
     path = queue_path(settings)
@@ -48,7 +49,7 @@ def enqueue_review(
     _enqueue_langfuse(result, tracer=tracer)
 
 
-def _enqueue_langfuse(result: WorkflowResult, *, tracer: Tracer) -> None:
+def _enqueue_langfuse(result: Any, *, tracer: Tracer) -> None:
     client = tracer.client
     if client is None or not result.trace_id:
         return

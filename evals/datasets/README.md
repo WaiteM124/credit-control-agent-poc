@@ -7,7 +7,7 @@ Offline eval cases live here as JSONL, split into a development set and a locked
 
 The split is deterministic and stratified by expected decision: within each decision, sort ids, and put a case in the holdout when its index modulo 3 is 0. The invoice fixture has 14 development cases and 7 holdout cases.
 
-The invoice cases use the labelled offline model `offline-deterministic-invoice-coder`. Those scores are not real model quality. Each proportion is reported with `n` and a 95% Wilson interval. See [docs/eval-stats.md](../../docs/eval-stats.md). The suite includes approval cases plus injection, conflict, stale policy, missing fields, arithmetic mismatches and a near-miss cost code.
+The credit control cases use the labelled offline model `offline-deterministic-credit-control-agent`. Those scores are not real model quality. Each proportion is reported with `n` and a 95% Wilson interval. See [docs/eval-stats.md](../../docs/eval-stats.md). The suite includes chasing, escalation and approval cases, plus injection, edge cases, disputes, payment plans and adversarial prompts.
 
 The synthetic cases are a regression fixture. They are not a client-signed gold set.
 

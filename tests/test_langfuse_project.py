@@ -22,13 +22,13 @@ class _Settings:
 
 
 def test_intended_project_name_comes_from_domain() -> None:
-    assert intended_project_name() == "langfuse-poc-starter"
+    assert intended_project_name() == "credit-control-agent-poc"
 
 
 def test_login_item_references_use_username_and_password() -> None:
-    refs = login_item_references(item="langfuse-poc-starter")
-    assert refs["LANGFUSE_PUBLIC_KEY"] == "pass://Personal/langfuse-poc-starter/username"
-    assert refs["LANGFUSE_SECRET_KEY"] == "pass://Personal/langfuse-poc-starter/password"
+    refs = login_item_references(item="credit-control-agent-poc")
+    assert refs["LANGFUSE_PUBLIC_KEY"] == "pass://Personal/credit-control-agent-poc/username"
+    assert refs["LANGFUSE_SECRET_KEY"] == "pass://Personal/credit-control-agent-poc/password"
 
 
 def test_key_loader_sets_host_default_and_override() -> None:

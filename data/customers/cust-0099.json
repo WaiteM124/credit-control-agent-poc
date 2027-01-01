@@ -1,0 +1,47 @@
+{
+  "customer_id": "CUST-0099",
+  "name": "Vanguard Maintenance Co",
+  "account_status": "active",
+  "credit_limit_gbp": 50000,
+  "current_balance_gbp": 840.9,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-CUST-0099-001",
+      "name": "Megan Scott",
+      "role": "Accounts Payable",
+      "email": "megan.scott@example.test",
+      "phone": "020 7946 4193",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 840.9,
+    "items": [
+      {
+        "invoice_id": "INV-0099-001",
+        "invoice_date": "2026-11-26",
+        "due_date": "2026-12-26",
+        "days_overdue": 6,
+        "amount_gbp": 840.9,
+        "description": "Monthly HVAC maintenance",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "excellent",
+    "average_days_to_pay": 25,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 13,
+    "notes": null
+  },
+  "disputes": []
+}

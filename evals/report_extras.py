@@ -11,9 +11,25 @@ from app.domain_config import load_domain
 
 
 def _decision(payload: dict[str, Any] | None) -> str:
+    """Extract the routing decision from a payload.
+
+    For invoice domain: looks at 'decision' field.
+    For credit control domain: looks at 'next_action' field and maps to auto/review.
+    """
     if not isinstance(payload, dict):
         return ""
-    return str(payload.get("decision") or "")
+    # Try 'decision' first (invoice domain)
+    decision = payload.get("decision")
+    if decision:
+        return str(decision)
+    # Fall back to 'next_action' (credit control domain)
+    next_action = payload.get("next_action")
+    if next_action:
+        # Map credit control actions to auto/review
+        if next_action == "escalate_to_human":
+            return "escalate"
+        return "propose"
+    return ""
 
 
 def review_summary(rows: list[dict[str, Any]]) -> dict[str, int]:

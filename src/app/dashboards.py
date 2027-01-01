@@ -6,7 +6,7 @@ re-run does not duplicate tiles. Multi-query formula widgets cannot be
 authored through this REST contract.
 
 Prune mode (--prune) removes widgets owned by this POC's marker that are
-not in the current spec. Dry-run by default; use --confirm to delete.
+not in the current spec. Dry-run by default; use --yes to delete.
 """
 
 from __future__ import annotations
@@ -429,7 +429,7 @@ def main() -> int:
         help="Remove provisioner-owned widgets not in the current spec (dry-run by default).",
     )
     parser.add_argument(
-        "--confirm",
+        "--yes",
         action="store_true",
         help="With --prune, actually delete widgets instead of dry-run.",
     )
@@ -441,7 +441,7 @@ def main() -> int:
     require_intended_project(settings)
 
     if args.prune:
-        report = prune_dashboards(settings, confirm=args.confirm)
+        report = prune_dashboards(settings, confirm=args.yes)
     else:
         report = provision_dashboards(settings)
     print(json.dumps(report, indent=2))

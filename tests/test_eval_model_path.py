@@ -51,12 +51,12 @@ def test_model_eval_resume_does_not_rescore_finished_cases(
 ) -> None:
     monkeypatch.setattr("evals.run_offline.REPORTS_DIR", tmp_path)
     calls: list[str] = []
-    from app.domains.invoice import InvoiceAdapter
+    from app.domains.creditcontrol import CreditControlAdapter
 
-    original = InvoiceAdapter.run_case
+    original = CreditControlAdapter.run_case
 
     def tracking(
-        self: InvoiceAdapter,
+        self: CreditControlAdapter,
         case: dict[str, object],
         **kwargs: object,
     ) -> dict[str, object]:
@@ -64,18 +64,18 @@ def test_model_eval_resume_does_not_rescore_finished_cases(
         return original(self, case, **kwargs)
 
     monkeypatch.setattr(
-        "app.domains.invoice.InvoiceAdapter.run_case",
+        "app.domains.creditcontrol.CreditControlAdapter.run_case",
         tracking,
     )
     cases = load_cases("dev")[:2]
     monkeypatch.setattr(
-        "app.domains.invoice.InvoiceAdapter.load_cases",
+        "app.domains.creditcontrol.CreditControlAdapter.load_cases",
         lambda self, split: cases,
     )
     identity = checkpoint_identity(
         split="dev",
         provider="offline",
-        model="offline-deterministic-invoice-coder",
+        model="offline-deterministic-credit-control-agent",
         limit=None,
         seed=0,
         case_ids=[str(case["id"]) for case in cases],
@@ -86,10 +86,9 @@ def test_model_eval_resume_does_not_rescore_finished_cases(
         cases={
             str(cases[0]["id"]): {
                 "predicted": {
-                    "cost_code": cases[0]["expected"]["cost_code"],
-                    "decision": cases[0]["expected"]["decision"],
-                    "policy_ids": cases[0]["expected"]["policy_ids"],
-                    "model_id": "offline-deterministic-invoice-coder",
+                    "next_action": cases[0]["expected"]["next_action"],
+                    "tools_called": cases[0]["expected"]["tools_called"],
+                    "model_id": "offline-deterministic-credit-control-agent",
                 }
             }
         },
@@ -141,11 +140,11 @@ def test_offline_eval_saves_predictions_and_traces(
     assert report["cases"]
     first = report["cases"][0]
     assert "predicted" in first
-    assert "cost_code" in first["predicted"]
+    assert "next_action" in first["predicted"]
     assert isinstance(first.get("trace"), dict)
-    assert first["trace"]["root"]["name"] == "invoice.process"
+    assert first["trace"]["root"]["name"] == "creditcontrol.process"
     child_names = [child["name"] for child in first["trace"]["root"]["children"]]
-    assert "policy.retrieve" in child_names
+    assert "agent.reason" in child_names
     assert "review_summary" in report
     assert "auto_routing_accuracy" in report
     assert "per_tag" in report

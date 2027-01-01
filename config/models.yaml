@@ -1,6 +1,6 @@
 # Model ids and generation parameters, loaded by src/app/model_config.py.
-# `offline-deterministic-invoice-coder` is a labelled local stand-in for tests
-# and CI. Its outputs are not real model quality.
+# `offline-deterministic-credit-control-agent` is a labelled local stand-in for
+# tests and CI. Its outputs are not real model quality.
 # Change model ids here, not in Python. Staging and production must use a dated
 # model id. gpt-4o-mini-2024-07-18 is the dated snapshot listed by OpenAI and
 # Azure for gpt-4o-mini (2024-07-18). OpenAI marks that snapshot deprecated.
@@ -11,7 +11,7 @@ default_environment: local
 environments:
   local:
     chat:
-      id: offline-deterministic-invoice-coder
+      id: offline-deterministic-credit-control-agent
       temperature: 0.0
       max_tokens: 400
     judge:

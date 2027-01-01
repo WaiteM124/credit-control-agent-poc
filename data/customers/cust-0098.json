@@ -1,0 +1,47 @@
+{
+  "customer_id": "CUST-0098",
+  "name": "Unity Building Services",
+  "account_status": "active",
+  "credit_limit_gbp": 50000,
+  "current_balance_gbp": 1115.25,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-CUST-0098-001",
+      "name": "William Hill",
+      "role": "Accounts Payable",
+      "email": "william.hill@example.test",
+      "phone": "020 7946 5435",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 1115.25,
+    "items": [
+      {
+        "invoice_id": "INV-0098-001",
+        "invoice_date": "2026-11-25",
+        "due_date": "2026-12-25",
+        "days_overdue": 7,
+        "amount_gbp": 1115.25,
+        "description": "Monthly HVAC maintenance",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "excellent",
+    "average_days_to_pay": 25,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 15,
+    "notes": null
+  },
+  "disputes": []
+}

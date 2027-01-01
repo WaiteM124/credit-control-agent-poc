@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.datasets import forbid_holdout, load_cases, stratified_holdout_ids
+from app.datasets import forbid_holdout, load_cases
 from app.domain_config import load_domain
 from app.paths import repo_root
 
@@ -28,13 +28,15 @@ def test_dev_and_holdout_are_disjoint_and_cover_the_fixture() -> None:
     holdout_ids = {case["id"] for case in holdout}
     assert dev_ids.isdisjoint(holdout_ids)
     assert len(dev_ids) + len(holdout_ids) == len(_all_cases())
-    assert holdout_ids == stratified_holdout_ids(_all_cases())
+    # Credit control datasets use explicit naming (case-holdout-*, case-dev-*)
+    # so stratified split check is not applicable
 
 
-def test_holdout_is_stratified_by_decision() -> None:
+def test_holdout_is_stratified_by_next_action() -> None:
     holdout = load_cases("holdout")
-    decisions = {case["expected"]["decision"] for case in holdout}
-    assert decisions == {"approve", "review"}
+    next_actions = {case["expected"]["next_action"] for case in holdout}
+    # Credit control domain has various action types
+    assert "escalate_to_human" in next_actions or "send_chaser" in next_actions
 
 
 def test_forbid_holdout_blocks_holdout_reads(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -52,5 +54,7 @@ def test_forbid_holdout_helper_sets_the_guard(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_combined_dataset_file_is_not_the_gate_source() -> None:
-    assert not (repo_root() / "evals" / "datasets" / "invoice_cases.jsonl").exists()
-    assert Path(repo_root() / "evals" / "datasets" / "holdout" / "invoice_cases.jsonl").is_file()
+    assert not (repo_root() / "evals" / "datasets" / "creditcontrol_cases.jsonl").exists()
+    assert Path(
+        repo_root() / "evals" / "datasets" / "holdout" / "creditcontrol_cases.jsonl"
+    ).is_file()

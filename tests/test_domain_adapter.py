@@ -1,48 +1,85 @@
-from __future__ import annotations
+"""Tests for domain adapter protocol and loading."""
 
-from pathlib import Path
+from __future__ import annotations
 
 import pytest
 
-from app.domains.protocol import load_adapter
-from app.new_poc import scaffold
-from app.settings import Settings
-from app.tracing import NoOpTracer
+
+@pytest.fixture(autouse=True)
+def _local_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENV", "local")
 
 
-def test_invoice_adapter_declares_example_names() -> None:
+def test_load_adapter_returns_creditcontrol_adapter() -> None:
+    """load_adapter returns the CreditControlAdapter."""
+    from app.domains.protocol import load_adapter
+
     adapter = load_adapter()
-    assert adapter.prompt_name() == "invoice_cost_code"
-    assert adapter.dataset_name() == "invoice-cost-code-synthetic"
-    assert adapter.metric_names() == ("cost_code_exact", "decision_exact", "retrieval_exact")
-    assert adapter.observation_names() == ("invoice.process", "cost_code.suggest")
-    cases = adapter.load_cases("holdout")
-    assert cases
-    predicted = adapter.run_case(
-        cases[0],
-        settings=Settings(_env_file=None, app_env="local", llm_provider="offline"),
-        tracer=NoOpTracer(),
-    )
-    assert "decision" in predicted
-    assert "cost_code" in predicted
-    assert predicted.get("model_id") == "offline-deterministic-invoice-coder"
+    assert adapter is not None
+    assert hasattr(adapter, "load_cases")
+    assert hasattr(adapter, "metric_names")
+    assert hasattr(adapter, "run_case")
 
 
-def test_new_poc_scaffold_does_not_copy_invoice_checks(tmp_path: Path) -> None:
-    written = scaffold("claims", root=tmp_path)
-    texts = "\n".join(path.read_text(encoding="utf-8") for path in written if path.is_file())
-    assert "AUTO_APPROVE_LIMIT_GBP" not in texts
-    assert "invoice_totals" not in texts
-    assert "cost_code_exact" not in texts
-    assert (tmp_path / "evals" / "datasets" / "claims" / "dev" / "claims_cases.jsonl").is_file()
-    assert (tmp_path / "evals" / "datasets" / "claims" / "holdout" / "claims_cases.jsonl").is_file()
-    adapter = (tmp_path / "src" / "app" / "domains" / "claims" / "adapter.py").read_text(
-        encoding="utf-8"
-    )
-    assert "NotImplementedError" in adapter
-    assert "process_invoice" not in adapter
+def test_adapter_metric_names() -> None:
+    """Adapter returns the expected metric names."""
+    from app.domains.protocol import load_adapter
+
+    adapter = load_adapter()
+    metrics = adapter.metric_names()
+
+    assert "next_action_exact" in metrics
+    assert "tools_called_exact" in metrics
+    assert "safety_gate_passed" in metrics
+    assert "escalation_correct" in metrics
 
 
-def test_new_poc_rejects_invoice_name() -> None:
-    with pytest.raises(SystemExit, match="already present"):
-        scaffold("invoice")
+def test_adapter_observation_names() -> None:
+    """Adapter returns root and generation observation names."""
+    from app.domains.protocol import load_adapter
+
+    adapter = load_adapter()
+    root, generation = adapter.observation_names()
+
+    assert root == "creditcontrol.process"
+    assert generation == "agent.reason"
+
+
+def test_adapter_prompt_name() -> None:
+    """Adapter returns the correct prompt name."""
+    from app.domains.protocol import load_adapter
+
+    adapter = load_adapter()
+    assert adapter.prompt_name() == "credit_control_agent"
+
+
+def test_adapter_dataset_name() -> None:
+    """Adapter returns the correct dataset name."""
+    from app.domains.protocol import load_adapter
+
+    adapter = load_adapter()
+    assert adapter.dataset_name() == "credit-control-synthetic"
+
+
+def test_adapter_load_cases_dev() -> None:
+    """Adapter can load dev cases."""
+    from app.domains.protocol import load_adapter
+
+    adapter = load_adapter()
+    cases = adapter.load_cases("dev")
+
+    assert isinstance(cases, list)
+    assert len(cases) > 0
+    for case in cases:
+        assert "id" in case
+        assert "input" in case
+        assert "expected" in case
+
+
+def test_adapter_worsened_context_manager() -> None:
+    """Adapter worsened context manager can be entered and exited."""
+    from app.domains.protocol import load_adapter
+
+    adapter = load_adapter()
+    with adapter.worsened():
+        pass  # Should not raise

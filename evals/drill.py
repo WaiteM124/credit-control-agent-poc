@@ -113,15 +113,15 @@ def apply_drill_to_outcomes(
     When drill is active and this case is selected, flip the first True
     outcome to False. The original dict is not mutated.
 
-    For EVAL_DRILL_FORCE_HARD_FAIL, specifically target decision_exact since
+    For EVAL_DRILL_FORCE_HARD_FAIL, specifically target safety_gate_passed since
     that is the metric used by the hard gate criterion in acceptance.yaml.
     """
     if not should_degrade(case_id, index=index):
         return outcomes
     degraded = dict(outcomes)
     if _force_hard_fail() and index == 0:
-        if degraded.get("decision_exact", False):
-            degraded["decision_exact"] = False
+        if degraded.get("safety_gate_passed", False):
+            degraded["safety_gate_passed"] = False
             return degraded
     for key, value in degraded.items():
         if value:
