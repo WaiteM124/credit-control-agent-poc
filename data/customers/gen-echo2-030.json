@@ -1,0 +1,58 @@
+{
+  "customer_id": "GEN-ECHO2-030",
+  "name": "Echo Two Building Support",
+  "account_status": "active",
+  "credit_limit_gbp": 30000,
+  "current_balance_gbp": 2200.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-030-001",
+      "name": "Former Employee",
+      "role": "Accounts",
+      "email": "invalid@echotwo.example.test",
+      "phone": "0999 999 9999",
+      "preferred_method": "email",
+      "is_valid": false,
+      "notes": "Email bounced Dec 2026, phone number disconnected"
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 2200.0,
+    "items": [
+      {
+        "invoice_id": "GINV-030-001",
+        "invoice_date": "2026-11-01",
+        "due_date": "2026-12-01",
+        "days_overdue": 31,
+        "amount_gbp": 2200.0,
+        "description": "Building support services",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "fair",
+    "average_days_to_pay": 35,
+    "promises_to_pay": [],
+    "previous_contacts": [
+      {
+        "date": "2026-12-10",
+        "method": "email",
+        "notes": "Bounce notification received"
+      },
+      {
+        "date": "2026-12-12",
+        "method": "phone",
+        "notes": "Number disconnected"
+      }
+    ],
+    "long_standing_customer": true,
+    "years_as_customer": 2,
+    "notes": "All contact methods failed - need to find new contact"
+  },
+  "disputes": []
+}

@@ -1,0 +1,56 @@
+{
+  "customer_id": "GEN-CHARL-028",
+  "name": "Charlie Property Services",
+  "account_status": "active",
+  "credit_limit_gbp": 25000,
+  "current_balance_gbp": 1900.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-028-001",
+      "name": "Amanda Collins",
+      "role": "Operations Manager",
+      "email": "a.collins@charlieprop.example.test",
+      "phone": "0135 555 2828",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 1900.0,
+    "items": [
+      {
+        "invoice_id": "GINV-028-001",
+        "invoice_date": "2026-10-28",
+        "due_date": "2026-11-28",
+        "days_overdue": 34,
+        "amount_gbp": 1900.0,
+        "description": "Property inspection services",
+        "disputed": true,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 25,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 4,
+    "notes": null
+  },
+  "disputes": [
+    {
+      "dispute_id": "GDISP-028-001",
+      "invoice_id": "GINV-028-001",
+      "reason": "service_not_delivered",
+      "description": "Customer states engineer never attended site",
+      "status": "open",
+      "raised_date": "2026-12-10"
+    }
+  ]
+}

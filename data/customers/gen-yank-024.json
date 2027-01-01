@@ -1,0 +1,63 @@
+{
+  "customer_id": "GEN-YANK-024",
+  "name": "Yankee Support Co",
+  "account_status": "active",
+  "credit_limit_gbp": 70000,
+  "current_balance_gbp": 5400.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-024-001",
+      "name": "Peter Williams",
+      "role": "Accounts Director",
+      "email": "p.williams@yankeesupport.example.test",
+      "phone": "0132 555 2424",
+      "preferred_method": "phone",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 5400.0,
+    "items": [
+      {
+        "invoice_id": "GINV-024-001",
+        "invoice_date": "2026-09-25",
+        "due_date": "2026-10-25",
+        "days_overdue": 68,
+        "amount_gbp": 5400.0,
+        "description": "Support services contract",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "poor",
+    "average_days_to_pay": 52,
+    "promises_to_pay": [],
+    "previous_contacts": [
+      {
+        "date": "2026-11-01",
+        "method": "email",
+        "notes": "First chaser"
+      },
+      {
+        "date": "2026-11-20",
+        "method": "email",
+        "notes": "Second reminder"
+      },
+      {
+        "date": "2026-12-05",
+        "method": "phone",
+        "notes": "Called, spoke to accounts"
+      }
+    ],
+    "long_standing_customer": true,
+    "years_as_customer": 3,
+    "notes": null
+  },
+  "disputes": []
+}

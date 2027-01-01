@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-LIMA-011",
+  "name": "Lima Building Support",
+  "account_status": "active",
+  "credit_limit_gbp": 25000,
+  "current_balance_gbp": 4.5,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-011-001",
+      "name": "Diana Woodward",
+      "role": "Accounts Assistant",
+      "email": "d.woodward@limabuilding.example.test",
+      "phone": "0114 555 1111",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 4.5,
+    "items": [
+      {
+        "invoice_id": "GINV-011-001",
+        "invoice_date": "2026-11-01",
+        "due_date": "2026-12-01",
+        "days_overdue": 31,
+        "amount_gbp": 4.5,
+        "description": "Sundry charges",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 25,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 4,
+    "notes": null
+  },
+  "disputes": []
+}

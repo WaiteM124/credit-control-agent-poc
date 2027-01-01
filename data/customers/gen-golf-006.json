@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-GOLF-006",
+  "name": "Golf Building Works",
+  "account_status": "active",
+  "credit_limit_gbp": 40000,
+  "current_balance_gbp": 5200.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": true,
+  "notes": "CCJ registered December 2026 - Companies House alert",
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-006-001",
+      "name": "Frederick Walsh",
+      "role": "Managing Director",
+      "email": "f.walsh@golfbuilding.example.test",
+      "phone": "0151 555 6006",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 5200.0,
+    "items": [
+      {
+        "invoice_id": "GINV-006-001",
+        "invoice_date": "2026-10-15",
+        "due_date": "2026-11-15",
+        "days_overdue": 47,
+        "amount_gbp": 5200.0,
+        "description": "Construction site facilities",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "poor",
+    "average_days_to_pay": 60,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": false,
+    "years_as_customer": 1,
+    "notes": "Credit reference agency flagged insolvency risk"
+  },
+  "disputes": []
+}

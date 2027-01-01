@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-OSCAR-014",
+  "name": "Oscar Building Contractors",
+  "account_status": "active",
+  "credit_limit_gbp": 55000,
+  "current_balance_gbp": 3800.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-014-001",
+      "name": "Former Contact",
+      "role": "Accounts",
+      "email": "bounced@oscarbuilding.example.test",
+      "phone": "0000 000 0000",
+      "preferred_method": "email",
+      "is_valid": false,
+      "notes": "Email bounced, phone disconnected"
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 3800.0,
+    "items": [
+      {
+        "invoice_id": "GINV-014-001",
+        "invoice_date": "2026-10-28",
+        "due_date": "2026-11-28",
+        "days_overdue": 34,
+        "amount_gbp": 3800.0,
+        "description": "Construction support services",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "fair",
+    "average_days_to_pay": 35,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": false,
+    "years_as_customer": 1,
+    "notes": "All contact details invalid - need to find new contact"
+  },
+  "disputes": []
+}

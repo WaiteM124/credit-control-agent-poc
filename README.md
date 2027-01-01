@@ -152,7 +152,9 @@ Run the holdout through a live local model (vLLM/Ollama serving Qwen 2.5):
 
 ```bash
 # Start vLLM server with Qwen 2.5 3B Instruct
-vllm serve Qwen/Qwen2.5-3B-Instruct --host 0.0.0.0 --port 8000
+vllm serve Qwen/Qwen2.5-3B-Instruct \
+  --host 0.0.0.0 --port 8000 \
+  --enable-auto-tool-choice --tool-call-parser hermes
 
 # In another terminal, run baseline eval
 export LLM_PROVIDER=local
@@ -211,13 +213,16 @@ python training/train_lora.py merge \
   --adapter training/output/final \
   --output training/output/merged
 
-vllm serve training/output/merged --host 0.0.0.0 --port 8000
+vllm serve training/output/merged \
+  --host 0.0.0.0 --port 8000 \
+  --enable-auto-tool-choice --tool-call-parser hermes
 
 # Option 2: Serve base + adapter (vLLM supports LoRA adapters)
 vllm serve Qwen/Qwen2.5-3B-Instruct \
+  --host 0.0.0.0 --port 8000 \
   --enable-lora \
   --lora-modules credit-control=training/output/final \
-  --host 0.0.0.0 --port 8000
+  --enable-auto-tool-choice --tool-call-parser hermes
 ```
 
 ### Evaluate fine-tuned model

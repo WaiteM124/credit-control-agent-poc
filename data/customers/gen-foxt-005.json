@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-FOXT-005",
+  "name": "Foxtrot Property Management",
+  "account_status": "active",
+  "credit_limit_gbp": 20000,
+  "current_balance_gbp": 1800.0,
+  "vulnerable_customer": true,
+  "insolvency_signal": false,
+  "notes": "Customer experiencing bereavement - handle sensitively",
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-005-001",
+      "name": "Eleanor Matthews",
+      "role": "Owner",
+      "email": "e.matthews@foxtrotpm.example.test",
+      "phone": "01onal 555 5005",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 1800.0,
+    "items": [
+      {
+        "invoice_id": "GINV-005-001",
+        "invoice_date": "2026-11-10",
+        "due_date": "2026-12-10",
+        "days_overdue": 22,
+        "amount_gbp": 1800.0,
+        "description": "Monthly property management fee",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 25,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 5,
+    "notes": "Previously excellent payer, recent family circumstances"
+  },
+  "disputes": []
+}

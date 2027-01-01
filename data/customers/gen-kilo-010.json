@@ -1,0 +1,53 @@
+{
+  "customer_id": "GEN-KILO-010",
+  "name": "Kilo Facilities Ltd",
+  "account_status": "active",
+  "credit_limit_gbp": 80000,
+  "current_balance_gbp": 18000.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-010-001",
+      "name": "Andrew Morrison",
+      "role": "CFO",
+      "email": "a.morrison@kilofac.example.test",
+      "phone": "020 555 1010",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 18000.0,
+    "items": [
+      {
+        "invoice_id": "GINV-010-001",
+        "invoice_date": "2026-09-20",
+        "due_date": "2026-10-20",
+        "days_overdue": 73,
+        "amount_gbp": 18000.0,
+        "description": "Facilities upgrade project",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "fair",
+    "average_days_to_pay": 42,
+    "promises_to_pay": [],
+    "previous_contacts": [
+      {
+        "date": "2026-11-15",
+        "method": "email",
+        "notes": "Customer wants 12-month plan - exceeds policy"
+      }
+    ],
+    "long_standing_customer": true,
+    "years_as_customer": 3,
+    "notes": "Payment plan request exceeds standard policy - needs escalation"
+  },
+  "disputes": []
+}

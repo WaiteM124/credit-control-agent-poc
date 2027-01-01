@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-TANGO-019",
+  "name": "Tango Site Services",
+  "account_status": "active",
+  "credit_limit_gbp": 20000,
+  "current_balance_gbp": 1600.0,
+  "vulnerable_customer": true,
+  "insolvency_signal": false,
+  "notes": "Customer disclosed financial difficulties due to major customer default",
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-019-001",
+      "name": "Linda Foster",
+      "role": "Owner",
+      "email": "l.foster@tangosite.example.test",
+      "phone": "0127 555 1919",
+      "preferred_method": "phone",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 1600.0,
+    "items": [
+      {
+        "invoice_id": "GINV-019-001",
+        "invoice_date": "2026-11-08",
+        "due_date": "2026-12-08",
+        "days_overdue": 24,
+        "amount_gbp": 1600.0,
+        "description": "Site services contract",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 28,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 5,
+    "notes": "Previously reliable - now facing hardship"
+  },
+  "disputes": []
+}
