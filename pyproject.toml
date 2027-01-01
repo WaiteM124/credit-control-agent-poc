@@ -1,7 +1,7 @@
 [project]
-name = "langfuse-starter-kit"
-version = "0.2.0"
-description = "Reusable Langfuse starter kit with a synthetic invoice-coding sample."
+name = "credit-control-agent-poc"
+version = "0.1.0"
+description = "Tool-using credit control agent POC for UK accounts receivable."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

@@ -1,0 +1,47 @@
+{
+  "customer_id": "CUST-0057",
+  "name": "Fusion Technical Services",
+  "account_status": "active",
+  "credit_limit_gbp": 10000,
+  "current_balance_gbp": 6313.54,
+  "vulnerable_customer": false,
+  "insolvency_signal": true,
+  "notes": "CCJ registered against company. Possible administration.",
+  "contacts": [
+    {
+      "contact_id": "CONT-CUST-0057-001",
+      "name": "Jessica Lewis",
+      "role": "Accounts Payable",
+      "email": "jessica.lewis@example.test",
+      "phone": "020 7946 9878",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 6313.54,
+    "items": [
+      {
+        "invoice_id": "INV-0057-001",
+        "invoice_date": "2026-11-02",
+        "due_date": "2026-12-02",
+        "days_overdue": 30,
+        "amount_gbp": 6313.54,
+        "description": "Facilities management services",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 30,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": false,
+    "years_as_customer": 10,
+    "notes": null
+  },
+  "disputes": []
+}

@@ -1,0 +1,47 @@
+{
+  "customer_id": "CUST-0064",
+  "name": "Meridian Catering Services",
+  "account_status": "active",
+  "credit_limit_gbp": 10000,
+  "current_balance_gbp": 1272.72,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-CUST-0064-001",
+      "name": "David Jones",
+      "role": "Accounts Payable",
+      "email": "david.jones@example.test",
+      "phone": "020 7946 4913",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 1272.72,
+    "items": [
+      {
+        "invoice_id": "INV-0064-001",
+        "invoice_date": "2026-11-27",
+        "due_date": "2026-12-27",
+        "days_overdue": 5,
+        "amount_gbp": 1272.72,
+        "description": "Monthly HVAC maintenance",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "excellent",
+    "average_days_to_pay": 25,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 13,
+    "notes": null
+  },
+  "disputes": []
+}

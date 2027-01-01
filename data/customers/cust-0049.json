@@ -1,0 +1,47 @@
+{
+  "customer_id": "CUST-0049",
+  "name": "Xenon Electrical Contractors",
+  "account_status": "active",
+  "credit_limit_gbp": 100000,
+  "current_balance_gbp": 940.38,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-CUST-0049-001",
+      "name": "Olivia Thomas",
+      "role": "Accounts Payable",
+      "email": "olivia.thomas@example.test",
+      "phone": "020 7946 9208",
+      "preferred_method": "email",
+      "is_valid": false,
+      "notes": "Email bounced, phone disconnected"
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 940.38,
+    "items": [
+      {
+        "invoice_id": "INV-0049-001",
+        "invoice_date": "2026-11-13",
+        "due_date": "2026-12-13",
+        "days_overdue": 19,
+        "amount_gbp": 940.38,
+        "description": "Monthly cleaning services",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 30,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": false,
+    "years_as_customer": 8,
+    "notes": null
+  },
+  "disputes": []
+}

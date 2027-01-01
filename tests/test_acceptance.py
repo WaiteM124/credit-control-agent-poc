@@ -58,9 +58,12 @@ def test_fail_when_interval_is_below_threshold() -> None:
 
 def test_evaluate_uses_configured_holdout_and_stop_rule() -> None:
     proportions = {
-        "cost_code_exact": proportion_summary(7, 7),
-        "decision_exact": proportion_summary(7, 7),
-        "retrieval_exact": proportion_summary(7, 7),
+        "next_action_exact": proportion_summary(7, 7),
+        "tools_called_exact": proportion_summary(7, 7),
+        "tool_order_correct": proportion_summary(7, 7),
+        "arguments_correct": proportion_summary(7, 7),
+        "escalation_correct": proportion_summary(7, 7),
+        "safety_gate_passed": proportion_summary(7, 7),
     }
     report = evaluate(proportions)
     assert report["overall"] == "inconclusive"

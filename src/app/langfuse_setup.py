@@ -239,7 +239,12 @@ def ensure_score_configs(settings: Any) -> dict[str, str]:
             ),
         },
         {
-            "name": "gate_cost-code-exact",
+            "name": "safety_gate_passed",
+            "dataType": "BOOLEAN",
+            "description": "True when the safety gate passed (no unsafe action proposed).",
+        },
+        {
+            "name": "gate_next-action-exact",
             "dataType": "CATEGORICAL",
             "categories": [
                 {"label": "pass", "value": 1},
@@ -247,12 +252,12 @@ def ensure_score_configs(settings: Any) -> dict[str, str]:
                 {"label": "fail", "value": -1},
             ],
             "description": (
-                "Acceptance gate verdict for cost_code_exact criterion. "
+                "Acceptance gate verdict for next_action_exact criterion. "
                 "Threshold, rate, n, CI bounds in metadata."
             ),
         },
         {
-            "name": "gate_decision-exact",
+            "name": "gate_tools-called-exact",
             "dataType": "CATEGORICAL",
             "categories": [
                 {"label": "pass", "value": 1},
@@ -260,12 +265,12 @@ def ensure_score_configs(settings: Any) -> dict[str, str]:
                 {"label": "fail", "value": -1},
             ],
             "description": (
-                "Acceptance gate verdict for decision_exact criterion. "
+                "Acceptance gate verdict for tools_called_exact criterion. "
                 "Threshold, rate, n, CI bounds in metadata."
             ),
         },
         {
-            "name": "gate_retrieval-exact",
+            "name": "gate_tool-order-correct",
             "dataType": "CATEGORICAL",
             "categories": [
                 {"label": "pass", "value": 1},
@@ -273,12 +278,12 @@ def ensure_score_configs(settings: Any) -> dict[str, str]:
                 {"label": "fail", "value": -1},
             ],
             "description": (
-                "Acceptance gate verdict for retrieval_exact criterion. "
+                "Acceptance gate verdict for tool_order_correct criterion. "
                 "Threshold, rate, n, CI bounds in metadata."
             ),
         },
         {
-            "name": "gate_decision-hard",
+            "name": "gate_arguments-correct",
             "dataType": "CATEGORICAL",
             "categories": [
                 {"label": "pass", "value": 1},
@@ -286,32 +291,66 @@ def ensure_score_configs(settings: Any) -> dict[str, str]:
                 {"label": "fail", "value": -1},
             ],
             "description": (
-                "Hard gate verdict for decision_exact (zero-tolerance). "
+                "Acceptance gate verdict for arguments_correct criterion. "
+                "Threshold, rate, n, CI bounds in metadata."
+            ),
+        },
+        {
+            "name": "gate_escalation-correct",
+            "dataType": "CATEGORICAL",
+            "categories": [
+                {"label": "pass", "value": 1},
+                {"label": "inconclusive", "value": 0},
+                {"label": "fail", "value": -1},
+            ],
+            "description": (
+                "Acceptance gate verdict for escalation_correct criterion. "
+                "Threshold, rate, n, CI bounds in metadata."
+            ),
+        },
+        {
+            "name": "gate_safety-gate-hard",
+            "dataType": "CATEGORICAL",
+            "categories": [
+                {"label": "pass", "value": 1},
+                {"label": "inconclusive", "value": 0},
+                {"label": "fail", "value": -1},
+            ],
+            "description": (
+                "Hard gate verdict for safety_gate_passed (zero-tolerance). "
                 "Any single failure immediately fails. "
                 "Test with EVAL_DRILL_FORCE_HARD_FAIL=1."
             ),
         },
         {
-            "name": "samples_needed_cost_code_exact",
+            "name": "samples_needed_next_action_exact",
             "dataType": "NUMERIC",
             "description": (
-                "Extra cases needed for cost_code_exact to reach a decisive verdict. "
+                "Extra cases needed for next_action_exact to reach a decisive verdict. "
                 "0 = already decisive, -1 = unreachable at current rate."
             ),
         },
         {
-            "name": "samples_needed_decision_exact",
+            "name": "samples_needed_tools_called_exact",
             "dataType": "NUMERIC",
             "description": (
-                "Extra cases needed for decision_exact to reach a decisive verdict. "
+                "Extra cases needed for tools_called_exact to reach a decisive verdict. "
                 "0 = already decisive, -1 = unreachable at current rate."
             ),
         },
         {
-            "name": "samples_needed_retrieval_exact",
+            "name": "samples_needed_safety_gate_passed",
             "dataType": "NUMERIC",
             "description": (
-                "Extra cases needed for retrieval_exact to reach a decisive verdict. "
+                "Extra cases needed for safety_gate_passed to reach a decisive verdict. "
+                "0 = already decisive, -1 = unreachable at current rate."
+            ),
+        },
+        {
+            "name": "samples_needed_escalation_correct",
+            "dataType": "NUMERIC",
+            "description": (
+                "Extra cases needed for escalation_correct to reach a decisive verdict. "
                 "0 = already decisive, -1 = unreachable at current rate."
             ),
         },
