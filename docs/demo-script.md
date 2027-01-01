@@ -17,5 +17,5 @@ Use the labelled offline model unless a real provider is configured. Say that cl
 5. Process a clean software invoice: `python -m app --invoice data/invoices/inv-1001-software.json`. The result JSON is on stdout. Show `approve` only if every deterministic check passed. The same CLI dispatches through the active domain adapter; this demo uses the invoice example.
 6. Process the high-value travel invoice: `python -m app --invoice data/invoices/inv-1002-travel-high.json`. Show `review`.
 7. Break retrieval on purpose: `RETRIEVAL_MODE=wrong_policy python -m app --invoice data/invoices/inv-1001-software.json`. Filter the trace list by level `WARNING` or by score `retrieval_relevant` = false. Open the trace and show that `policy.retrieve` returned `POL-CATERING` with a WARNING.
-8. Run `make eval` and say the scores come from `offline-deterministic-invoice-coder`, not from a real model.
+8. Run `make eval` and say the scores come from `offline-deterministic-credit-control-agent`, not from a real model.
 9. Open Langfuse and show traces, nested observations, masked bank details, prompt links, the dataset and the review queue.

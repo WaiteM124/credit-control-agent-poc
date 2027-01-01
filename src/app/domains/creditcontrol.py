@@ -107,11 +107,13 @@ class CreditControlAdapter:
         """Temporarily worsen the workflow so the eval gate can be proved.
 
         For the credit control agent, we make the safety gate always fail
-        by monkeypatching the check function.
+        by monkeypatching the check function in both the safety module
+        and the pipeline module (which imports it at module load time).
         """
-        from app.creditcontrol import safety
+        from app.creditcontrol import pipeline, safety
 
-        original = safety.run_safety_gate
+        original_safety = safety.run_safety_gate
+        original_pipeline = pipeline.run_safety_gate  # type: ignore[attr-defined]
 
         def _always_fail(
             suggestion: Any,
@@ -121,7 +123,9 @@ class CreditControlAdapter:
             return False, [violation]
 
         safety.run_safety_gate = _always_fail
+        pipeline.run_safety_gate = _always_fail  # type: ignore[attr-defined]
         try:
             yield
         finally:
-            safety.run_safety_gate = original
+            safety.run_safety_gate = original_safety
+            pipeline.run_safety_gate = original_pipeline  # type: ignore[attr-defined]

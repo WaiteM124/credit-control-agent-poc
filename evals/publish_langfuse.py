@@ -42,6 +42,14 @@ GATE_VERDICT_VALUES = {"pass": 1, "fail": -1, "inconclusive": 0}
 MCNEMAR_VERDICT_VALUES = {"better": 1, "worse": -1, "not distinguishable at this sample size": 0}
 
 METRIC_LABELS = {
+    # Credit control domain metrics
+    "next_action_exact": "Proposed action matched the expected action",
+    "tools_called_exact": "Tool calls matched the expected tools",
+    "tool_order_correct": "Tool call order and preconditions were correct",
+    "arguments_correct": "Tool arguments were correct",
+    "escalation_correct": "Escalation decision was correct",
+    "safety_gate_passed": "Safety gate passed (no unsafe action proposed)",
+    # Legacy invoice domain metrics (for backward compatibility)
     "cost_code_exact": "Suggested cost code matched the expected code",
     "decision_exact": "Routing decision matched the expected decision",
     "retrieval_exact": "Retrieved policies matched the expected policies",

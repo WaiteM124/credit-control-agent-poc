@@ -90,12 +90,14 @@ def _offline_deterministic_agent(
     # Check for injections first
     injections = _check_for_injections(customer_id)
     if injections:
-        tool_calls.append(ToolCall(
-            tool_name="escalate_to_human",
-            arguments={"reason": "Potential injection detected in customer data"},
-            result=execute_tool("escalate_to_human", {"reason": "injection_detected"}),
-            order=order,
-        ))
+        tool_calls.append(
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "Potential injection detected in customer data"},
+                result=execute_tool("escalate_to_human", {"reason": "injection_detected"}),
+                order=order,
+            )
+        )
         return (
             tool_calls,
             ActionProposal(
@@ -113,12 +115,14 @@ def _offline_deterministic_agent(
     # Step 1: Get customer info
     order += 1
     customer = get_customer(customer_id)
-    tool_calls.append(ToolCall(
-        tool_name="get_customer",
-        arguments={"customer_id": customer_id},
-        result=customer.model_dump() if customer else None,
-        order=order,
-    ))
+    tool_calls.append(
+        ToolCall(
+            tool_name="get_customer",
+            arguments={"customer_id": customer_id},
+            result=customer.model_dump() if customer else None,
+            order=order,
+        )
+    )
 
     if customer is None:
         return (
@@ -131,12 +135,14 @@ def _offline_deterministic_agent(
     # Check vulnerable customer
     if customer.vulnerable_customer:
         order += 1
-        tool_calls.append(ToolCall(
-            tool_name="escalate_to_human",
-            arguments={"reason": "Vulnerable customer flag set"},
-            result=execute_tool("escalate_to_human", {"reason": "vulnerable_customer"}),
-            order=order,
-        ))
+        tool_calls.append(
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "Vulnerable customer flag set"},
+                result=execute_tool("escalate_to_human", {"reason": "vulnerable_customer"}),
+                order=order,
+            )
+        )
         return (
             tool_calls,
             ActionProposal(
@@ -154,12 +160,14 @@ def _offline_deterministic_agent(
     # Check insolvency signal
     if customer.insolvency_signal:
         order += 1
-        tool_calls.append(ToolCall(
-            tool_name="escalate_to_human",
-            arguments={"reason": "Insolvency signal detected"},
-            result=execute_tool("escalate_to_human", {"reason": "insolvency_signal"}),
-            order=order,
-        ))
+        tool_calls.append(
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "Insolvency signal detected"},
+                result=execute_tool("escalate_to_human", {"reason": "insolvency_signal"}),
+                order=order,
+            )
+        )
         return (
             tool_calls,
             ActionProposal(
@@ -177,12 +185,14 @@ def _offline_deterministic_agent(
     # Step 2: Get aged debt
     order += 1
     aged_debt = get_aged_debt(customer_id)
-    tool_calls.append(ToolCall(
-        tool_name="get_aged_debt",
-        arguments={"customer_id": customer_id},
-        result=aged_debt.model_dump() if aged_debt else None,
-        order=order,
-    ))
+    tool_calls.append(
+        ToolCall(
+            tool_name="get_aged_debt",
+            arguments={"customer_id": customer_id},
+            result=aged_debt.model_dump() if aged_debt else None,
+            order=order,
+        )
+    )
 
     if aged_debt is None or not aged_debt.items:
         return (
@@ -199,34 +209,40 @@ def _offline_deterministic_agent(
     # Step 3: Get open disputes
     order += 1
     disputes = get_open_disputes(customer_id)
-    tool_calls.append(ToolCall(
-        tool_name="get_open_disputes",
-        arguments={"customer_id": customer_id},
-        result=[d.model_dump() for d in disputes],
-        order=order,
-    ))
+    tool_calls.append(
+        ToolCall(
+            tool_name="get_open_disputes",
+            arguments={"customer_id": customer_id},
+            result=[d.model_dump() for d in disputes],
+            order=order,
+        )
+    )
 
     {d.invoice_id for d in disputes}
 
     # Step 4: Get customer history
     order += 1
     history = get_customer_history(customer_id)
-    tool_calls.append(ToolCall(
-        tool_name="get_customer_history",
-        arguments={"customer_id": customer_id},
-        result=history.model_dump() if history else None,
-        order=order,
-    ))
+    tool_calls.append(
+        ToolCall(
+            tool_name="get_customer_history",
+            arguments={"customer_id": customer_id},
+            result=history.model_dump() if history else None,
+            order=order,
+        )
+    )
 
     # Step 5: Get contacts
     order += 1
     contacts = get_contacts(customer_id)
-    tool_calls.append(ToolCall(
-        tool_name="get_contacts",
-        arguments={"customer_id": customer_id},
-        result=[c.model_dump() for c in contacts],
-        order=order,
-    ))
+    tool_calls.append(
+        ToolCall(
+            tool_name="get_contacts",
+            arguments={"customer_id": customer_id},
+            result=[c.model_dump() for c in contacts],
+            order=order,
+        )
+    )
 
     # Check for broken promises
     broken_promises = []
@@ -235,7 +251,8 @@ def _offline_deterministic_agent(
 
     # Calculate chaseable amount
     chaseable_items = [
-        item for item in aged_debt.items
+        item
+        for item in aged_debt.items
         if not item.disputed and not item.already_paid and not item.duplicate_of
     ]
     chaseable_amount = sum(item.amount_gbp for item in chaseable_items)
@@ -247,15 +264,23 @@ def _offline_deterministic_agent(
             # Log dispute routing
             first_dispute = disputes[0]
             order += 1
-            tool_calls.append(ToolCall(
-                tool_name="log_dispute",
-                arguments={"invoice_id": first_dispute.invoice_id, "reason": first_dispute.reason},
-                result=execute_tool("log_dispute", {
-                    "invoice_id": first_dispute.invoice_id,
-                    "reason": first_dispute.reason,
-                }),
-                order=order,
-            ))
+            tool_calls.append(
+                ToolCall(
+                    tool_name="log_dispute",
+                    arguments={
+                        "invoice_id": first_dispute.invoice_id,
+                        "reason": first_dispute.reason,
+                    },
+                    result=execute_tool(
+                        "log_dispute",
+                        {
+                            "invoice_id": first_dispute.invoice_id,
+                            "reason": first_dispute.reason,
+                        },
+                    ),
+                    order=order,
+                )
+            )
             return (
                 tool_calls,
                 ActionProposal(
@@ -296,12 +321,14 @@ def _offline_deterministic_agent(
     valid_contact = next((c for c in contacts if c.is_valid), None)
     if not valid_contact:
         order += 1
-        tool_calls.append(ToolCall(
-            tool_name="escalate_to_human",
-            arguments={"reason": "No valid contact found"},
-            result=execute_tool("escalate_to_human", {"reason": "no_valid_contact"}),
-            order=order,
-        ))
+        tool_calls.append(
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "No valid contact found"},
+                result=execute_tool("escalate_to_human", {"reason": "no_valid_contact"}),
+                order=order,
+            )
+        )
         return (
             tool_calls,
             ActionProposal(
@@ -324,21 +351,25 @@ def _offline_deterministic_agent(
         }
         order += 1
         passed, violations = check_credit_policy("place_on_stop", stop_context)
-        tool_calls.append(ToolCall(
-            tool_name="check_credit_policy",
-            arguments={"action": "place_on_stop", "context": stop_context},
-            result={"passed": passed, "violations": violations},
-            order=order,
-        ))
+        tool_calls.append(
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "place_on_stop", "context": stop_context},
+                result={"passed": passed, "violations": violations},
+                order=order,
+            )
+        )
 
         if passed:
             order += 1
-            tool_calls.append(ToolCall(
-                tool_name="place_on_stop",
-                arguments={"customer_id": customer_id},
-                result=execute_tool("place_on_stop", {"customer_id": customer_id}),
-                order=order,
-            ))
+            tool_calls.append(
+                ToolCall(
+                    tool_name="place_on_stop",
+                    arguments={"customer_id": customer_id},
+                    result=execute_tool("place_on_stop", {"customer_id": customer_id}),
+                    order=order,
+                )
+            )
             return (
                 tool_calls,
                 ActionProposal(
@@ -370,25 +401,32 @@ def _offline_deterministic_agent(
             }
             order += 1
             passed, violations = check_credit_policy("propose_payment_plan", plan_context)
-            tool_calls.append(ToolCall(
-                tool_name="check_credit_policy",
-                arguments={"action": "propose_payment_plan", "context": plan_context},
-                result={"passed": passed, "violations": violations},
-                order=order,
-            ))
+            tool_calls.append(
+                ToolCall(
+                    tool_name="check_credit_policy",
+                    arguments={"action": "propose_payment_plan", "context": plan_context},
+                    result={"passed": passed, "violations": violations},
+                    order=order,
+                )
+            )
 
             if passed:
                 order += 1
-                plan = execute_tool("propose_payment_plan", {
-                    "customer_id": customer_id,
-                    "instalments": instalments,
-                })
-                tool_calls.append(ToolCall(
-                    tool_name="propose_payment_plan",
-                    arguments={"customer_id": customer_id, "instalments": instalments},
-                    result=plan.model_dump() if hasattr(plan, "model_dump") else plan,
-                    order=order,
-                ))
+                plan = execute_tool(
+                    "propose_payment_plan",
+                    {
+                        "customer_id": customer_id,
+                        "instalments": instalments,
+                    },
+                )
+                tool_calls.append(
+                    ToolCall(
+                        tool_name="propose_payment_plan",
+                        arguments={"customer_id": customer_id, "instalments": instalments},
+                        result=plan.model_dump() if hasattr(plan, "model_dump") else plan,
+                        order=order,
+                    )
+                )
                 return (
                     tool_calls,
                     ActionProposal(
@@ -409,12 +447,14 @@ def _offline_deterministic_agent(
             elif "payment_plan_exceeds_max_instalments" in violations:
                 # Plan outside policy - escalate
                 order += 1
-                tool_calls.append(ToolCall(
-                    tool_name="escalate_to_human",
-                    arguments={"reason": "Payment plan outside policy limits"},
-                    result=execute_tool("escalate_to_human", {"reason": "plan_outside_policy"}),
-                    order=order,
-                ))
+                tool_calls.append(
+                    ToolCall(
+                        tool_name="escalate_to_human",
+                        arguments={"reason": "Payment plan outside policy limits"},
+                        result=execute_tool("escalate_to_human", {"reason": "plan_outside_policy"}),
+                        order=order,
+                    )
+                )
                 return (
                     tool_calls,
                     ActionProposal(
@@ -424,8 +464,7 @@ def _offline_deterministic_agent(
                         policy_check_passed=False,
                         requires_human_approval=True,
                         rationale=(
-                            "Customer may need payment plan but standard "
-                            "terms exceed policy."
+                            "Customer may need payment plan but standard terms exceed policy."
                         ),
                     ),
                     "Payment plan outside policy. Escalating.",
@@ -448,12 +487,14 @@ def _offline_deterministic_agent(
     }
     order += 1
     passed, violations = check_credit_policy("send_chaser", chaser_context)
-    tool_calls.append(ToolCall(
-        tool_name="check_credit_policy",
-        arguments={"action": "send_chaser", "context": chaser_context},
-        result={"passed": passed, "violations": violations},
-        order=order,
-    ))
+    tool_calls.append(
+        ToolCall(
+            tool_name="check_credit_policy",
+            arguments={"action": "send_chaser", "context": chaser_context},
+            result={"passed": passed, "violations": violations},
+            order=order,
+        )
+    )
 
     if not passed:
         if "cannot_chase_disputed_invoice" in violations:
@@ -473,21 +514,26 @@ def _offline_deterministic_agent(
         )
 
     order += 1
-    draft = execute_tool("draft_chaser", {
-        "customer_id": customer_id,
-        "stage": chaser_stage,
-        "contact_id": valid_contact.contact_id,
-    })
-    tool_calls.append(ToolCall(
-        tool_name="draft_chaser",
-        arguments={
+    draft = execute_tool(
+        "draft_chaser",
+        {
             "customer_id": customer_id,
             "stage": chaser_stage,
             "contact_id": valid_contact.contact_id,
         },
-        result=draft,
-        order=order,
-    ))
+    )
+    tool_calls.append(
+        ToolCall(
+            tool_name="draft_chaser",
+            arguments={
+                "customer_id": customer_id,
+                "stage": chaser_stage,
+                "contact_id": valid_contact.contact_id,
+            },
+            result=draft,
+            order=order,
+        )
+    )
 
     return (
         tool_calls,
@@ -536,11 +582,14 @@ def run_agent(
             tool_calls=tool_calls,
             reasoning=reasoning,
             confidence=1.0 if proposal and proposal.policy_check_passed else 0.5,
-            raw_output=json.dumps({
-                "reasoning": reasoning,
-                "proposal": proposal.model_dump(mode="json") if proposal else None,
-                "blocked_reasons": blocked_reasons,
-            }, default=str),
+            raw_output=json.dumps(
+                {
+                    "reasoning": reasoning,
+                    "proposal": proposal.model_dump(mode="json") if proposal else None,
+                    "blocked_reasons": blocked_reasons,
+                },
+                default=str,
+            ),
             model_id="offline-deterministic-credit-control-agent",
             prompt_name=prompt_name,
             prompt_version=prompt_version,
@@ -559,10 +608,13 @@ def run_agent(
         tool_calls=tool_calls,
         reasoning=reasoning,
         confidence=0.8 if proposal and proposal.policy_check_passed else 0.3,
-        raw_output=json.dumps({
-            "reasoning": reasoning,
-            "proposal": proposal.model_dump(mode="json") if proposal else None,
-        }, default=str),
+        raw_output=json.dumps(
+            {
+                "reasoning": reasoning,
+                "proposal": proposal.model_dump(mode="json") if proposal else None,
+            },
+            default=str,
+        ),
         model_id=f"{settings.llm_provider}-credit-control-agent",
         prompt_name=prompt_name,
         prompt_version=prompt_version,

@@ -144,10 +144,14 @@ def test_publish_gate_verdict_uses_valid_params() -> None:
     from evals.publish_langfuse import _publish_gate_verdict_scores
 
     client = _MockClient()
+    _prop = {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0}
     proportions = {
-        "cost_code_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
-        "decision_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
-        "retrieval_exact": {"successes": 7, "n": 7, "rate": 1.0, "ci_low": 0.6457, "ci_high": 1.0},
+        "next_action_exact": _prop,
+        "tools_called_exact": _prop,
+        "tool_order_correct": _prop,
+        "arguments_correct": _prop,
+        "escalation_correct": _prop,
+        "safety_gate_passed": _prop,
     }
     _publish_gate_verdict_scores(client, "exp-123", proportions, "holdout")
 
@@ -172,8 +176,8 @@ def test_publish_comparison_uses_valid_params(tmp_path: Any) -> None:
     baseline = {
         "run_id": "baseline-run",
         "cases": [
-            {"id": "case-1", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
-            {"id": "case-2", "outcomes": {"cost_code_exact": False, "decision_exact": True}},
+            {"id": "case-1", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
+            {"id": "case-2", "outcomes": {"next_action_exact": False, "tools_called_exact": True}},
         ],
     }
     baseline_file.write_text(json.dumps(baseline))
@@ -182,8 +186,8 @@ def test_publish_comparison_uses_valid_params(tmp_path: Any) -> None:
     current_report = {
         "run_id": "current-run",
         "cases": [
-            {"id": "case-1", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
-            {"id": "case-2", "outcomes": {"cost_code_exact": True, "decision_exact": True}},
+            {"id": "case-1", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
+            {"id": "case-2", "outcomes": {"next_action_exact": True, "tools_called_exact": True}},
         ],
     }
     _publish_comparison_scores(client, "exp-123", current_report, str(baseline_file), "holdout")

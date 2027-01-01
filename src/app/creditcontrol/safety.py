@@ -236,8 +236,5 @@ def safety_gate_summary(violations: list[SafetyViolation]) -> dict[str, Any]:
     return {
         "passed": len(violations) == 0,
         "violation_count": len(violations),
-        "violations": [
-            {"code": v.code, "message": v.message}
-            for v in violations
-        ],
+        "violations": [{"code": v.code, "message": v.message} for v in violations],
     }

@@ -56,8 +56,8 @@ def test_perfect_score_interval_spans_threshold_of_one() -> None:
 
 
 def test_threshold_warning_when_interval_spans_baseline() -> None:
-    proportions = {"decision_exact": proportion_summary(21, 21)}
-    warnings = threshold_warnings(proportions, {"decision_exact": 1.0})
+    proportions = {"next_action_exact": proportion_summary(21, 21)}
+    warnings = threshold_warnings(proportions, {"next_action_exact": 1.0})
     assert len(warnings) == 1
     assert "spans threshold" in warnings[0]
     assert "n=21" in warnings[0]
@@ -66,11 +66,11 @@ def test_threshold_warning_when_interval_spans_baseline() -> None:
 def test_markdown_report_includes_interval_and_n() -> None:
     text = render_markdown(
         proportions={
-            "cost_code_exact": proportion_summary(19, 21),
-            "decision_exact": proportion_summary(19, 21),
-            "retrieval_exact": proportion_summary(19, 21),
+            "next_action_exact": proportion_summary(19, 21),
+            "tools_called_exact": proportion_summary(19, 21),
+            "safety_gate_passed": proportion_summary(19, 21),
         },
-        baseline={"decision_exact": 1.0},
+        baseline={"next_action_exact": 1.0},
         warnings=[],
         note="Offline scores are not real model quality.",
     )
@@ -110,9 +110,9 @@ def test_compare_reports_requires_shared_cases() -> None:
             {
                 "id": "one",
                 "outcomes": {
-                    "cost_code_exact": True,
-                    "decision_exact": True,
-                    "retrieval_exact": True,
+                    "next_action_exact": True,
+                    "tools_called_exact": True,
+                    "safety_gate_passed": True,
                 },
             }
         ],
@@ -123,9 +123,9 @@ def test_compare_reports_requires_shared_cases() -> None:
             {
                 "id": "two",
                 "outcomes": {
-                    "cost_code_exact": True,
-                    "decision_exact": False,
-                    "retrieval_exact": True,
+                    "next_action_exact": True,
+                    "tools_called_exact": False,
+                    "safety_gate_passed": True,
                 },
             }
         ],
@@ -135,13 +135,13 @@ def test_compare_reports_requires_shared_cases() -> None:
 
 
 def test_compare_reports_uses_shared_case_intersection() -> None:
-    def case(case_id: str, decision: bool) -> dict[str, object]:
+    def case(case_id: str, action_ok: bool) -> dict[str, object]:
         return {
             "id": case_id,
             "outcomes": {
-                "cost_code_exact": True,
-                "decision_exact": decision,
-                "retrieval_exact": True,
+                "next_action_exact": action_ok,
+                "tools_called_exact": True,
+                "safety_gate_passed": True,
             },
         }
 
@@ -153,17 +153,17 @@ def test_compare_reports_uses_shared_case_intersection() -> None:
     assert report["n_excluded_from_b"] == 1
     assert report["excluded_from_a"] == ["only-b"]
     assert report["excluded_from_b"] == ["only-a"]
-    assert report["metrics"]["decision_exact"]["fixed"] == 1
+    assert report["metrics"]["next_action_exact"]["fixed"] == 1
 
 
 def test_compare_reports_verdict_for_second_run() -> None:
-    def case(case_id: str, decision: bool) -> dict[str, object]:
+    def case(case_id: str, action_ok: bool) -> dict[str, object]:
         return {
             "id": case_id,
             "outcomes": {
-                "cost_code_exact": True,
-                "decision_exact": decision,
-                "retrieval_exact": True,
+                "next_action_exact": action_ok,
+                "tools_called_exact": True,
+                "safety_gate_passed": True,
             },
         }
 
@@ -171,12 +171,12 @@ def test_compare_reports_verdict_for_second_run() -> None:
     right_cases = [case(f"c{i}", True) for i in range(9)]
     right_cases.append(case("c9", False))
     report = compare_reports(left, {"run_id": "b", "cases": right_cases})
-    decision = report["metrics"]["decision_exact"]
-    assert decision["fixed"] == 9
-    assert decision["broken"] == 0
-    assert decision["both_wrong"] == 1
-    assert decision["verdict"] == VERDICT_BETTER
-    assert report["metrics"]["cost_code_exact"]["verdict"] == VERDICT_INDISTINGUISHABLE
+    action = report["metrics"]["next_action_exact"]
+    assert action["fixed"] == 9
+    assert action["broken"] == 0
+    assert action["both_wrong"] == 1
+    assert action["verdict"] == VERDICT_BETTER
+    assert report["metrics"]["tools_called_exact"]["verdict"] == VERDICT_INDISTINGUISHABLE
 
 
 def test_sample_size_table_at_p_0_9() -> None:
@@ -208,12 +208,12 @@ def test_experiment_summary_text_includes_all_metrics() -> None:
     from evals.stats import experiment_summary_text
 
     proportions = {
-        "cost_code_exact": {"successes": 7, "n": 7, "ci_low": 0.6457, "ci_high": 1.0},
-        "decision_exact": {"successes": 6, "n": 7, "ci_low": 0.5367, "ci_high": 0.9633},
+        "next_action_exact": {"successes": 7, "n": 7, "ci_low": 0.6457, "ci_high": 1.0},
+        "tools_called_exact": {"successes": 6, "n": 7, "ci_low": 0.5367, "ci_high": 0.9633},
     }
     text = experiment_summary_text(proportions)
-    assert "Cost Code Exact" in text
-    assert "Decision Exact" in text
+    assert "Next Action Exact" in text
+    assert "Tools Called Exact" in text
     assert "7/7 correct" in text
     assert "6/7 correct" in text
 
@@ -221,7 +221,7 @@ def test_experiment_summary_text_includes_all_metrics() -> None:
 def test_experiment_summary_text_with_labels() -> None:
     from evals.stats import experiment_summary_text
 
-    proportions = {"cost_code_exact": {"successes": 7, "n": 7, "ci_low": 0.6457, "ci_high": 1.0}}
-    labels = {"cost_code_exact": "Suggested cost code matched the expected code"}
+    proportions = {"next_action_exact": {"successes": 7, "n": 7, "ci_low": 0.6457, "ci_high": 1.0}}
+    labels = {"next_action_exact": "Proposed action matched the expected action"}
     text = experiment_summary_text(proportions, labels)
-    assert "Suggested cost code matched the expected code: 7/7 correct" in text
+    assert "Proposed action matched the expected action: 7/7 correct" in text

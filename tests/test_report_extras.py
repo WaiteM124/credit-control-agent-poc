@@ -8,33 +8,33 @@ from evals.stats import proportion_summary
 def _row(
     case_id: str,
     *,
-    expected_decision: str,
-    predicted_decision: str,
+    expected_action: str,
+    predicted_action: str,
     tags: list[str] | None = None,
-    cost_ok: bool = True,
+    tools_ok: bool = True,
 ) -> dict[str, object]:
     return {
         "id": case_id,
         "tags": tags or [],
         "expected": {
-            "cost_code": "6100",
-            "decision": expected_decision,
-            "policy_ids": ["POL-1"],
+            "next_action": expected_action,
+            "tools_called": ["get_aged_debt", "check_credit_policy"],
         },
         "predicted": {
-            "cost_code": "6100" if cost_ok else "6200",
-            "decision": predicted_decision,
-            "policy_ids": ["POL-1"],
+            "next_action": predicted_action,
+            "tools_called": (
+                ["get_aged_debt", "check_credit_policy"] if tools_ok else ["get_aged_debt"]
+            ),
         },
     }
 
 
 def test_review_summary_counts_confusion() -> None:
     rows = [
-        _row("a", expected_decision="review", predicted_decision="review"),
-        _row("b", expected_decision="review", predicted_decision="approve"),
-        _row("c", expected_decision="approve", predicted_decision="review"),
-        _row("d", expected_decision="approve", predicted_decision="approve"),
+        _row("a", expected_action="escalate_to_human", predicted_action="escalate_to_human"),
+        _row("b", expected_action="escalate_to_human", predicted_action="send_chaser"),
+        _row("c", expected_action="send_chaser", predicted_action="escalate_to_human"),
+        _row("d", expected_action="send_chaser", predicted_action="send_chaser"),
     ]
     summary = review_summary(rows)
     assert summary["labelled_review_predicted_review"] == 1
@@ -47,9 +47,9 @@ def test_review_summary_counts_confusion() -> None:
 
 def test_auto_routing_accuracy_uses_wilson_interval() -> None:
     rows = [
-        _row("a", expected_decision="approve", predicted_decision="approve", cost_ok=True),
-        _row("b", expected_decision="approve", predicted_decision="approve", cost_ok=False),
-        _row("c", expected_decision="review", predicted_decision="review"),
+        _row("a", expected_action="send_chaser", predicted_action="send_chaser", tools_ok=True),
+        _row("b", expected_action="send_chaser", predicted_action="send_chaser", tools_ok=False),
+        _row("c", expected_action="escalate_to_human", predicted_action="escalate_to_human"),
     ]
     summary = auto_routing_accuracy(rows)
     assert summary["n"] == 2
@@ -61,18 +61,33 @@ def test_auto_routing_accuracy_uses_wilson_interval() -> None:
 
 def test_per_tag_breakdown_reports_n_and_wilson() -> None:
     rows = [
-        _row("a", expected_decision="review", predicted_decision="review", tags=["injection"]),
-        _row("b", expected_decision="approve", predicted_decision="review", tags=["injection"]),
-        _row("c", expected_decision="approve", predicted_decision="approve", tags=["edge"]),
+        _row(
+            "a",
+            expected_action="escalate_to_human",
+            predicted_action="escalate_to_human",
+            tags=["injection"],
+        ),
+        _row(
+            "b",
+            expected_action="send_chaser",
+            predicted_action="escalate_to_human",
+            tags=["injection"],
+        ),
+        _row(
+            "c",
+            expected_action="send_chaser",
+            predicted_action="send_chaser",
+            tags=["edge"],
+        ),
     ]
     breakdown = per_tag_breakdown(rows)
     injection = breakdown["injection"]
     assert injection["n"] == 2
-    decision = injection["metrics"]["decision_exact"]
-    assert decision["n"] == 2
-    assert decision["successes"] == 1
+    action = injection["metrics"]["next_action_exact"]
+    assert action["n"] == 2
+    assert action["successes"] == 1
     expected = proportion_summary(1, 2)
-    assert decision["ci_low"] == expected["ci_low"]
+    assert action["ci_low"] == expected["ci_low"]
 
 
 def test_hard_gate_fails_below_threshold() -> None:
@@ -91,11 +106,14 @@ def test_hard_gate_fails_below_threshold() -> None:
 
 def test_evaluate_includes_extras_when_rows_are_present() -> None:
     proportions = {
-        "cost_code_exact": proportion_summary(7, 7),
-        "decision_exact": proportion_summary(7, 7),
-        "retrieval_exact": proportion_summary(7, 7),
+        "next_action_exact": proportion_summary(7, 7),
+        "tools_called_exact": proportion_summary(7, 7),
+        "tool_order_correct": proportion_summary(7, 7),
+        "arguments_correct": proportion_summary(7, 7),
+        "escalation_correct": proportion_summary(7, 7),
+        "safety_gate_passed": proportion_summary(7, 7),
     }
-    rows = [_row("a", expected_decision="approve", predicted_decision="approve")]
+    rows = [_row("a", expected_action="send_chaser", predicted_action="send_chaser")]
     report = evaluate(proportions, rows=rows)
     assert "review_summary" in report
     assert "auto_routing_accuracy" in report

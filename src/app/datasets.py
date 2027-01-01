@@ -53,10 +53,12 @@ def forbid_holdout() -> None:
 
 
 def stratified_holdout_ids(cases: list[dict[str, Any]]) -> set[str]:
-    """Holdout ids: within each expected decision, sort by id, keep index % 3 == 0."""
+    """Holdout ids: within each expected decision/action, sort by id, keep index % 3 == 0."""
     by_decision: dict[str, list[str]] = {}
     for case in cases:
-        decision = str(case["expected"]["decision"])
+        expected = case.get("expected", {})
+        # Support both invoice domain (decision) and credit control (next_action)
+        decision = str(expected.get("decision") or expected.get("next_action") or "unknown")
         by_decision.setdefault(decision, []).append(str(case["id"]))
     holdout: set[str] = set()
     for ids in by_decision.values():

@@ -26,7 +26,7 @@ def test_bare_alias_is_rejected_outside_local(tmp_path: Path) -> None:
                 "environments:",
                 "  local:",
                 "    chat:",
-                "      id: offline-deterministic-invoice-coder",
+                "      id: offline-deterministic-credit-control-agent",
                 "      temperature: 0.0",
                 "      max_tokens: 400",
                 "  staging:",
@@ -44,7 +44,7 @@ def test_bare_alias_is_rejected_outside_local(tmp_path: Path) -> None:
 
 
 def test_local_offline_id_is_allowed() -> None:
-    assert get_model("chat", "local").id == "offline-deterministic-invoice-coder"
+    assert get_model("chat", "local").id == "offline-deterministic-credit-control-agent"
 
 
 def test_azure_bare_deployment_rejected_in_staging(monkeypatch: pytest.MonkeyPatch) -> None:

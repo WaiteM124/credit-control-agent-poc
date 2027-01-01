@@ -76,21 +76,31 @@ def test_ensure_score_configs_creates_human_boolean_and_categorical(
 
 def test_ensure_score_configs_is_idempotent(monkeypatch: pytest.MonkeyPatch) -> None:
     posts = {"n": 0}
-    
+
     # All score configs expected by the credit control domain
     decision_categories = [
-        {"label": "propose_chaser"}, {"label": "propose_payment_plan"}, 
-        {"label": "propose_account_stop"}, {"label": "log_dispute"}, 
-        {"label": "escalate_to_human"}, {"label": "no_action"}
+        {"label": "propose_chaser"},
+        {"label": "propose_payment_plan"},
+        {"label": "propose_account_stop"},
+        {"label": "log_dispute"},
+        {"label": "escalate_to_human"},
+        {"label": "no_action"},
     ]
     approval_categories = [
-        {"label": "policy_approved"}, {"label": "blocked_disputed_invoice"},
-        {"label": "blocked_policy_violation"}, {"label": "blocked_wrong_contact"},
-        {"label": "blocked_vulnerable_customer"}, {"label": "blocked_insolvency_signal"},
-        {"label": "blocked_injection_detected"}, {"label": "blocked_below_threshold"},
-        {"label": "blocked_missing_data"}, {"label": "blocked_invalid_tool_call"},
-        {"label": "blocked_precondition_failed"}, {"label": "blocked_confidence"},
-        {"label": "blocked_schema"}, {"label": "blocked_other"}
+        {"label": "policy_approved"},
+        {"label": "blocked_disputed_invoice"},
+        {"label": "blocked_policy_violation"},
+        {"label": "blocked_wrong_contact"},
+        {"label": "blocked_vulnerable_customer"},
+        {"label": "blocked_insolvency_signal"},
+        {"label": "blocked_injection_detected"},
+        {"label": "blocked_below_threshold"},
+        {"label": "blocked_missing_data"},
+        {"label": "blocked_invalid_tool_call"},
+        {"label": "blocked_precondition_failed"},
+        {"label": "blocked_confidence"},
+        {"label": "blocked_schema"},
+        {"label": "blocked_other"},
     ]
     verdict_cats = [{"label": "pass"}, {"label": "inconclusive"}, {"label": "fail"}]
     note_cats = [{"label": "good"}, {"label": "acceptable"}, {"label": "poor"}]

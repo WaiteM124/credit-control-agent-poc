@@ -322,11 +322,7 @@ def draft_chaser(
         return None
 
     # Filter out disputed and paid invoices
-    chaseable = [
-        item
-        for item in aged_debt.items
-        if not item.disputed and not item.already_paid
-    ]
+    chaseable = [item for item in aged_debt.items if not item.disputed and not item.already_paid]
     if not chaseable:
         return None
 

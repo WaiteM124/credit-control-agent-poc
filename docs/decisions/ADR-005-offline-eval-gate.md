@@ -11,7 +11,7 @@ Pull requests need a quality gate that fails on regression and does not need API
 
 ## Decision
 
-CI runs the invoice workflow with `offline-deterministic-invoice-coder` on the locked holdout. Exact scorers cover cost code, routing decision and retrieval. The committed baseline is the measured offline holdout score, with `n` and Wilson intervals. Development cases are for inspection and tuning only. A separate process proves that a deliberately worsened decision function fails the gate. Offline scores are never reported as real model quality. An AI judge is reserved for softer qualities and is compared with human ratings when used.
+CI runs the credit control workflow with `offline-deterministic-credit-control-agent` on the locked holdout. Exact scorers cover next action, tool calls, tool order, arguments, safety gate and escalation correctness. The committed baseline is the measured offline holdout score, with `n` and Wilson intervals. Development cases are for inspection and tuning only. A separate process proves that a deliberately worsened decision function fails the gate. Offline scores are never reported as real model quality. An AI judge is reserved for softer qualities and is compared with human ratings when used.
 
 ## Alternatives
 
