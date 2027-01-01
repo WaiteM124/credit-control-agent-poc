@@ -25,6 +25,7 @@ compare_fields:
   - tools_called
   - action_target
 edge_tags:
+  - routine
   - edge
   - injection
   - adversarial
