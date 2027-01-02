@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.paths import repo_root
 
-MatchKind = Literal["exact", "set", "recall"]
+MatchKind = Literal["exact", "set", "recall", "escalation"]
 
 
 class MetricSpec(BaseModel):

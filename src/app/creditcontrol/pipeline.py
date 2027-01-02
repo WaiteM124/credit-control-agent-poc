@@ -406,14 +406,16 @@ def process_case(
                 if not required_before_chaser.issubset(called_before):
                     tool_order_correct = False
 
-            # Check arguments correctness
+            # Check arguments correctness: fail on ANY tool validation error
             arguments_correct = True
             for tc in suggestion.tool_calls:
-                if tc.error and "missing_required_argument" in str(tc.error):
+                if tc.error:
                     arguments_correct = False
                     break
 
-            # Check escalation correctness
+            # Check escalation correctness: compare against expected escalation
+            # (escalate iff gold next_action would be escalate_to_human)
+            # This is evaluated during scoring against the gold label
             escalation_correct = True
             if customer and customer.vulnerable_customer:
                 if next_action != "escalate_to_human":

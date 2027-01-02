@@ -50,7 +50,16 @@ TOOL CALLING ORDER:
 1. First gather data: get_customer, get_aged_debt, get_customer_history, get_open_disputes, get_contacts
 2. Check for escalation triggers: vulnerable, insolvent, high-value, broken promises
 3. If proposing an action, call check_credit_policy first
-4. Then call the appropriate action tool
+4. Then call EXACTLY ONE action tool and STOP
+
+ACTION TOOLS (call exactly one, then stop):
+- draft_chaser: propose sending a chaser letter
+- propose_payment_plan: propose a payment plan
+- place_on_stop: propose placing account on stop
+- log_dispute: log a dispute for the disputes team
+- escalate_to_human: escalate for human review
+
+Once you call an action tool, your task is complete. Do not call more tools after an action.
 
 You are analysing case for customer: {customer_id}
 
@@ -107,8 +116,23 @@ def _extract_text_response(response: dict[str, Any]) -> str:
     return message.get("content", "") or ""
 
 
-def _action_from_tool_calls(tool_calls: list[ToolCall]) -> ActionProposal | None:
-    """Extract the final action proposal from the tool calls."""
+def _action_from_tool_calls(
+    tool_calls: list[ToolCall],
+) -> ActionProposal | None:
+    """Extract the first successful action proposal from the tool calls.
+
+    Copies all relevant fields from the action tool call's arguments AND result:
+    - target_contact_id: from draft_chaser's contact_id argument
+    - chaser_stage: from draft_chaser's stage argument
+    - draft_content: from draft_chaser's result
+    - target_invoice_ids: from action args, or ALL open invoices from aged debt
+      (including disputed, excluding only already_paid) so safety gate can catch
+      chase_disputed_invoice violations
+    - payment_plan: from propose_payment_plan's result
+    - escalation_reason: from escalate_to_human's reason argument
+    """
+    from app.creditcontrol.models import PaymentPlan
+
     action_tools = {
         "draft_chaser": "send_chaser",
         "propose_payment_plan": "propose_payment_plan",
@@ -117,30 +141,117 @@ def _action_from_tool_calls(tool_calls: list[ToolCall]) -> ActionProposal | None
         "escalate_to_human": "escalate_to_human",
     }
 
-    for tc in reversed(tool_calls):
-        if tc.tool_name in action_tools:
-            action_type = action_tools[tc.tool_name]
-            policy_passed = True
+    # Find ALL open invoice IDs from aged debt lookup (include disputed, exclude already_paid)
+    # This ensures disputed invoices are in target_invoice_ids so safety gate can catch them
+    all_open_invoice_ids: list[str] = []
+    for tc in tool_calls:
+        if tc.tool_name == "get_aged_debt" and isinstance(tc.result, dict):
+            items = tc.result.get("items", [])
+            for item in items:
+                if isinstance(item, dict):
+                    inv_id = item.get("invoice_id")
+                    if inv_id and not item.get("already_paid"):
+                        all_open_invoice_ids.append(str(inv_id))
 
-            # Check if there was a policy check before this action
-            for prev_tc in tool_calls:
-                if prev_tc.order >= tc.order:
-                    break
-                if prev_tc.tool_name == "check_credit_policy":
-                    result = prev_tc.result
-                    if isinstance(result, tuple):
-                        policy_passed = result[0]
-                    elif isinstance(result, dict):
-                        policy_passed = result.get("passed", True)
+    # Find the first successful action tool call (no error)
+    for tc in tool_calls:
+        if tc.tool_name not in action_tools:
+            continue
+        if tc.error:
+            continue
 
-            return ActionProposal(
-                action_type=action_type,
-                target_customer_id=tc.arguments.get("customer_id", ""),
-                rationale=tc.arguments.get("reason", ""),
-                policy_check_passed=policy_passed,
+        action_type = action_tools[tc.tool_name]
+        policy_passed = True
+
+        # Check if there was a policy check before this action
+        for prev_tc in tool_calls:
+            if prev_tc.order >= tc.order:
+                break
+            if prev_tc.tool_name == "check_credit_policy":
+                result = prev_tc.result
+                if isinstance(result, tuple):
+                    policy_passed = result[0]
+                elif isinstance(result, list) and len(result) >= 1:
+                    # JSON-decoded result arrives as list [passed, violations]
+                    policy_passed = bool(result[0])
+                elif isinstance(result, dict):
+                    policy_passed = result.get("passed", True)
+
+        # Extract fields based on action type
+        customer_id = tc.arguments.get("customer_id", "")
+        rationale = tc.arguments.get("reason", "")
+
+        # Default: use all open invoice IDs from aged debt
+        target_invoice_ids = list(all_open_invoice_ids)
+
+        # draft_chaser specific fields
+        target_contact_id: str | None = None
+        chaser_stage: str | None = None
+        draft_content: str | None = None
+        if tc.tool_name == "draft_chaser":
+            target_contact_id = tc.arguments.get("contact_id")
+            chaser_stage = tc.arguments.get("stage")
+            if isinstance(tc.result, str):
+                draft_content = tc.result
+            # Prefer invoice IDs from arguments if present
+            arg_invoice_ids = tc.arguments.get("invoice_ids") or tc.arguments.get(
+                "target_invoice_ids"
             )
+            if arg_invoice_ids and isinstance(arg_invoice_ids, list):
+                target_invoice_ids = [str(inv_id) for inv_id in arg_invoice_ids]
+
+        # propose_payment_plan specific fields
+        payment_plan: PaymentPlan | None = None
+        if tc.tool_name == "propose_payment_plan":
+            result = tc.result
+            if isinstance(result, PaymentPlan):
+                payment_plan = result
+            elif isinstance(result, dict) and "total_amount_gbp" in result:
+                payment_plan = PaymentPlan(
+                    customer_id=result.get("customer_id", customer_id),
+                    total_amount_gbp=float(result.get("total_amount_gbp", 0)),
+                    instalments=int(result.get("instalments", 0)),
+                    instalment_amount_gbp=float(result.get("instalment_amount_gbp", 0)),
+                    start_date=result.get("start_date"),
+                    within_policy=result.get("within_policy", True),
+                )
+
+        # escalate_to_human specific fields
+        escalation_reason: str | None = None
+        if tc.tool_name == "escalate_to_human":
+            escalation_reason = tc.arguments.get("reason")
+
+        # log_dispute specific fields
+        if tc.tool_name == "log_dispute":
+            invoice_id = tc.arguments.get("invoice_id")
+            if invoice_id:
+                target_invoice_ids = [str(invoice_id)]
+
+        return ActionProposal(
+            action_type=action_type,
+            target_customer_id=customer_id,
+            target_invoice_ids=target_invoice_ids,
+            target_contact_id=target_contact_id,
+            chaser_stage=chaser_stage,
+            draft_content=draft_content,
+            payment_plan=payment_plan,
+            escalation_reason=escalation_reason,
+            rationale=rationale,
+            policy_check_passed=policy_passed,
+        )
 
     return None
+
+
+ACTION_TOOLS = frozenset(
+    {
+        "draft_chaser",
+        "propose_payment_plan",
+        "place_on_stop",
+        "log_dispute",
+        "escalate_to_human",
+    }
+)
 
 
 def run_local_agent(
@@ -155,6 +266,11 @@ def run_local_agent(
 
     Uses native tool calling with JSON Schema definitions. Each tool call is
     validated against the schema and policy/safety layer before execution.
+
+    The loop terminates when:
+    1. The model emits finish_reason=stop
+    2. A successful action tool call is made (first-action-wins)
+    3. MAX_AGENT_STEPS is reached (step_cap_hit=True)
     """
     if not settings.llm_base_url:
         raise LocalModelError("LLM_BASE_URL is required for local provider")
@@ -175,9 +291,11 @@ def run_local_agent(
     total_output_tokens = 0
     errors: list[str] = []
     started = time.perf_counter()
+    step_cap_hit = False
+    action_complete = False
 
     with httpx.Client(timeout=REQUEST_TIMEOUT) as client:
-        while step < MAX_AGENT_STEPS:
+        while step < MAX_AGENT_STEPS and not action_complete:
             step += 1
 
             # Make the model call
@@ -321,6 +439,23 @@ def run_local_agent(
                         tool_obs.update(level="ERROR", status_message=error_msg)
                         errors.append(error_msg)
                         tool_result = {"error": error_msg}
+                        tool_calls.append(
+                            ToolCall(
+                                tool_name=tool_name,
+                                arguments=arguments,
+                                result=tool_result,
+                                order=order,
+                                error=error_msg,
+                            )
+                        )
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": tool_id,
+                                "content": json.dumps(tool_result),
+                            }
+                        )
+                        continue
 
                     tool_obs.update(output=tool_result, metadata={"order": order})
 
@@ -342,9 +477,21 @@ def run_local_agent(
                         }
                     )
 
+                    # Check if this is a successful action tool call
+                    if tool_name in ACTION_TOOLS:
+                        action_complete = True
+                        break
+
+            if action_complete:
+                break
+
+    # Check if we hit the step cap
+    if step >= MAX_AGENT_STEPS and not action_complete:
+        step_cap_hit = True
+
     latency_ms = (time.perf_counter() - started) * 1000
 
-    # Extract the action proposal
+    # Extract the action proposal (first successful action)
     proposal = _action_from_tool_calls(tool_calls)
 
     # Run safety gate
@@ -364,6 +511,7 @@ def run_local_agent(
         output_tokens=total_output_tokens,
         error="; ".join(errors) if errors else None,
         labelled_offline=False,
+        metadata={"step_cap_hit": step_cap_hit, "steps": step},
     )
 
     return suggestion

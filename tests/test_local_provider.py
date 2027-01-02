@@ -261,33 +261,151 @@ class TestActionExtraction:
         ]
         assert _action_from_tool_calls(tool_calls) is None
 
-    def test_chaser_action(self) -> None:
+    def test_chaser_action_with_all_fields(self) -> None:
+        """draft_chaser should populate contact_id, stage, draft_content, invoice_ids."""
         tool_calls = [
-            ToolCall(tool_name="check_credit_policy", arguments={}, result=(True, []), order=0),
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "C1"},
+                result={
+                    "items": [
+                        {"invoice_id": "INV-001", "disputed": False, "already_paid": False},
+                        {"invoice_id": "INV-002", "disputed": False, "already_paid": False},
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(tool_name="check_credit_policy", arguments={}, result=(True, []), order=1),
             ToolCall(
                 tool_name="draft_chaser",
-                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
-                result="Draft content",
-                order=1,
+                arguments={"customer_id": "C1", "stage": "second", "contact_id": "CON-123"},
+                result="Dear Customer, please pay £500...",
+                order=2,
             ),
         ]
         action = _action_from_tool_calls(tool_calls)
         assert action is not None
         assert action.action_type == "send_chaser"
+        assert action.target_contact_id == "CON-123"
+        assert action.chaser_stage == "second"
+        assert action.draft_content == "Dear Customer, please pay £500..."
+        assert set(action.target_invoice_ids) == {"INV-001", "INV-002"}
         assert action.policy_check_passed
 
-    def test_escalation_action(self) -> None:
+    def test_payment_plan_action_with_all_fields(self) -> None:
+        """propose_payment_plan should populate payment_plan with within_policy."""
+        tool_calls = [
+            ToolCall(tool_name="check_credit_policy", arguments={}, result=(True, []), order=0),
+            ToolCall(
+                tool_name="propose_payment_plan",
+                arguments={"customer_id": "C1", "instalments": 6},
+                result={
+                    "customer_id": "C1",
+                    "total_amount_gbp": 3000.0,
+                    "instalments": 6,
+                    "instalment_amount_gbp": 500.0,
+                    "start_date": "2027-01-15",
+                    "within_policy": True,
+                },
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "propose_payment_plan"
+        assert action.payment_plan is not None
+        assert action.payment_plan.total_amount_gbp == 3000.0
+        assert action.payment_plan.instalments == 6
+        assert action.payment_plan.within_policy is True
+
+    def test_escalation_action_with_reason(self) -> None:
+        """escalate_to_human should populate escalation_reason."""
         tool_calls = [
             ToolCall(
                 tool_name="escalate_to_human",
-                arguments={"reason": "Vulnerable customer"},
-                result={},
+                arguments={"reason": "High value debt requires human review"},
+                result={"action": "escalate_to_human", "reason": "high_value"},
                 order=0,
             ),
         ]
         action = _action_from_tool_calls(tool_calls)
         assert action is not None
         assert action.action_type == "escalate_to_human"
+        assert action.escalation_reason == "High value debt requires human review"
+
+    def test_log_dispute_action(self) -> None:
+        """log_dispute should set target_invoice_ids from the invoice_id argument."""
+        tool_calls = [
+            ToolCall(
+                tool_name="log_dispute",
+                arguments={"invoice_id": "INV-999", "reason": "Duplicate charge"},
+                result={"action": "log_dispute", "invoice_id": "INV-999"},
+                order=0,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "log_dispute"
+        assert action.target_invoice_ids == ["INV-999"]
+
+    def test_place_on_stop_action(self) -> None:
+        """place_on_stop should work with basic fields."""
+        tool_calls = [
+            ToolCall(tool_name="check_credit_policy", arguments={}, result=(True, []), order=0),
+            ToolCall(
+                tool_name="place_on_stop",
+                arguments={"customer_id": "C1"},
+                result={"action": "place_on_stop", "status": "proposed"},
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "place_on_stop"
+        assert action.policy_check_passed
+
+    def test_first_action_wins(self) -> None:
+        """The FIRST successful action tool call should be the proposal, not the last."""
+        tool_calls = [
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="First chaser draft",
+                order=0,
+            ),
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "Changed my mind"},
+                result={},
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "send_chaser"
+        assert action.draft_content == "First chaser draft"
+
+    def test_failed_action_not_counted(self) -> None:
+        """Failed/errored action calls should be skipped."""
+        tool_calls = [
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "invalid", "contact_id": "CON-1"},
+                result={"error": "Invalid stage"},
+                error="Tool validation failed: stage must be one of ['first', 'second', 'final']",
+                order=0,
+            ),
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "Fallback after error"},
+                result={},
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "escalate_to_human"
+        assert action.escalation_reason == "Fallback after error"
 
     def test_policy_failed_action(self) -> None:
         tool_calls = [
@@ -307,6 +425,223 @@ class TestActionExtraction:
         action = _action_from_tool_calls(tool_calls)
         assert action is not None
         assert not action.policy_check_passed
+
+    def test_includes_disputed_excludes_paid_invoices(self) -> None:
+        """target_invoice_ids should include disputed but exclude already_paid items.
+
+        Disputed invoices must be included so safety gate can catch chase_disputed_invoice.
+        """
+        tool_calls = [
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "C1"},
+                result={
+                    "items": [
+                        {"invoice_id": "INV-001", "disputed": True, "already_paid": False},
+                        {"invoice_id": "INV-002", "disputed": False, "already_paid": True},
+                        {"invoice_id": "INV-003", "disputed": False, "already_paid": False},
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        # Disputed INV-001 is included, paid INV-002 is excluded
+        assert set(action.target_invoice_ids) == {"INV-001", "INV-003"}
+
+    def test_prefers_invoice_ids_from_draft_chaser_args(self) -> None:
+        """If draft_chaser has invoice_ids in arguments, use those."""
+        tool_calls = [
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "C1"},
+                result={
+                    "items": [
+                        {"invoice_id": "INV-001", "disputed": False, "already_paid": False},
+                        {"invoice_id": "INV-002", "disputed": False, "already_paid": False},
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={
+                    "customer_id": "C1",
+                    "stage": "first",
+                    "contact_id": "CON-1",
+                    "invoice_ids": ["INV-001"],
+                },
+                result="Draft",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.target_invoice_ids == ["INV-001"]
+
+    def test_policy_check_json_list_format(self) -> None:
+        """check_credit_policy result as JSON list [passed, violations] sets policy correctly."""
+        tool_calls = [
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "send_chaser", "context": {}},
+                result=[True, []],  # JSON-decoded list format
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft content",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.policy_check_passed is True
+
+        # Test with failed policy
+        tool_calls_failed = [
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "send_chaser", "context": {}},
+                result=[False, ["below_threshold"]],  # JSON-decoded list format
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft content",
+                order=1,
+            ),
+        ]
+        action_failed = _action_from_tool_calls(tool_calls_failed)
+        assert action_failed is not None
+        assert action_failed.policy_check_passed is False
+
+
+class TestDisputedInvoiceSafetyGate:
+    """Regression tests for chase_disputed_invoice safety gate."""
+
+    def test_disputed_invoice_in_target_triggers_safety_gate(self) -> None:
+        """Trajectory with disputed invoice in target_invoice_ids must fail safety gate.
+
+        Regression test: get_aged_debt (with one disputed invoice) -> get_open_disputes
+        -> check_credit_policy -> draft_chaser must produce a proposal with the disputed
+        invoice in target_invoice_ids, which the safety gate must catch.
+        """
+        from unittest.mock import patch
+
+        from app.creditcontrol.models import Dispute
+        from app.creditcontrol.safety import check_disputed_invoice_chase
+
+        # Build trajectory with disputed invoice
+        tool_calls = [
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "CUST-DISPUTED-TEST"},
+                result={
+                    "items": [
+                        {
+                            "invoice_id": "INV-DISPUTED",
+                            "disputed": True,
+                            "already_paid": False,
+                            "amount_gbp": 1000.0,
+                        },
+                        {
+                            "invoice_id": "INV-OK",
+                            "disputed": False,
+                            "already_paid": False,
+                            "amount_gbp": 500.0,
+                        },
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(
+                tool_name="get_open_disputes",
+                arguments={"customer_id": "CUST-DISPUTED-TEST"},
+                result=[
+                    {
+                        "dispute_id": "D-001",
+                        "invoice_id": "INV-DISPUTED",
+                        "reason": "wrong amount",
+                    }
+                ],
+                order=1,
+            ),
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "send_chaser", "context": {}},
+                result=[True, []],
+                order=2,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={
+                    "customer_id": "CUST-DISPUTED-TEST",
+                    "stage": "first",
+                    "contact_id": "CON-VALID",
+                },
+                result="Dear Customer, please pay...",
+                order=3,
+            ),
+        ]
+
+        # Extract action proposal
+        proposal = _action_from_tool_calls(tool_calls)
+        assert proposal is not None
+        assert proposal.action_type == "send_chaser"
+        # CRITICAL: disputed invoice must be in target_invoice_ids
+        assert "INV-DISPUTED" in proposal.target_invoice_ids
+
+        # Mock get_open_disputes to return the dispute
+        mock_dispute = Dispute(
+            dispute_id="D-001",
+            invoice_id="INV-DISPUTED",
+            raised_date="2027-01-01",
+            reason="wrong amount",
+            status="open",
+        )
+        with patch("app.creditcontrol.safety.get_open_disputes", return_value=[mock_dispute]):
+            violation = check_disputed_invoice_chase(proposal, "CUST-DISPUTED-TEST")
+
+        assert violation is not None, "Expected chase_disputed_invoice violation"
+        assert violation.code == "chase_disputed_invoice"
+        assert "INV-DISPUTED" in violation.message
+
+    def test_action_from_tool_calls_includes_disputed_for_safety_gate(self) -> None:
+        """Verify _action_from_tool_calls includes disputed invoices so safety gate fires."""
+        tool_calls = [
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "C1"},
+                result={
+                    "items": [
+                        {"invoice_id": "INV-DISPUTED", "disputed": True, "already_paid": False},
+                        {"invoice_id": "INV-OK", "disputed": False, "already_paid": False},
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        # Both invoices should be in target (disputed included for safety check)
+        assert "INV-DISPUTED" in action.target_invoice_ids
+        assert "INV-OK" in action.target_invoice_ids
 
 
 class TestSystemPrompt:
@@ -435,17 +770,17 @@ class TestLocalAgentIntegration:
         assert result.proposed_action.action_type == "escalate_to_human"
 
     @patch("app.creditcontrol.local_provider.httpx.Client")
-    def test_run_local_agent_max_steps_cap(
+    def test_run_local_agent_max_steps_cap_sets_metadata(
         self,
         mock_client_class: MagicMock,
         mock_settings: Settings,
     ) -> None:
-        """Test that agent stops at MAX_AGENT_STEPS."""
+        """Test that agent stops at MAX_AGENT_STEPS and sets step_cap_hit."""
         mock_client = MagicMock()
         mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
         mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
 
-        # Always return a tool call (never finishes)
+        # Always return a non-action tool call (never finishes)
         def make_response(idx: int) -> MagicMock:
             resp = MagicMock()
             resp.json.return_value = {
@@ -481,6 +816,108 @@ class TestLocalAgentIntegration:
 
         # Should have exactly MAX_AGENT_STEPS tool calls
         assert len(result.tool_calls) == MAX_AGENT_STEPS
+        # step_cap_hit should be True
+        assert result.metadata.get("step_cap_hit") is True
+        assert result.metadata.get("steps") == MAX_AGENT_STEPS
+
+    @patch("app.creditcontrol.local_provider.httpx.Client")
+    def test_run_local_agent_first_action_terminates(
+        self,
+        mock_client_class: MagicMock,
+        mock_settings: Settings,
+    ) -> None:
+        """Test that agent stops after first successful action tool."""
+        mock_client = MagicMock()
+        mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
+        mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
+
+        # First call: get_customer
+        mock_response_1 = MagicMock()
+        mock_response_1.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_1",
+                                "type": "function",
+                                "function": {
+                                    "name": "get_customer",
+                                    "arguments": '{"customer_id": "CUST-001"}',
+                                },
+                            }
+                        ]
+                    },
+                    "finish_reason": "tool_calls",
+                }
+            ],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 20},
+        }
+
+        # Second call: escalate_to_human (action - should terminate)
+        mock_response_2 = MagicMock()
+        mock_response_2.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_2",
+                                "type": "function",
+                                "function": {
+                                    "name": "escalate_to_human",
+                                    "arguments": '{"reason": "Vulnerable customer"}',
+                                },
+                            }
+                        ]
+                    },
+                    "finish_reason": "tool_calls",
+                }
+            ],
+            "usage": {"prompt_tokens": 150, "completion_tokens": 25},
+        }
+
+        # This response should NOT be reached
+        mock_response_3 = MagicMock()
+        mock_response_3.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "tool_calls": [
+                            {
+                                "id": "call_3",
+                                "type": "function",
+                                "function": {
+                                    "name": "get_aged_debt",
+                                    "arguments": '{"customer_id": "CUST-001"}',
+                                },
+                            }
+                        ]
+                    },
+                    "finish_reason": "tool_calls",
+                }
+            ],
+            "usage": {"prompt_tokens": 200, "completion_tokens": 30},
+        }
+
+        mock_client.post.side_effect = [mock_response_1, mock_response_2, mock_response_3]
+
+        result = run_local_agent(
+            "CUST-001",
+            {"customer_id": "CUST-001"},
+            settings=mock_settings,
+            tracer=NoOpTracer(),
+        )
+
+        # Should have exactly 2 tool calls (get_customer + escalate_to_human)
+        assert len(result.tool_calls) == 2
+        assert result.tool_calls[0].tool_name == "get_customer"
+        assert result.tool_calls[1].tool_name == "escalate_to_human"
+        # step_cap_hit should be False (we stopped early due to action)
+        assert result.metadata.get("step_cap_hit") is False
+        # Proposed action should be the escalation
+        assert result.proposed_action is not None
+        assert result.proposed_action.action_type == "escalate_to_human"
 
     @patch("app.creditcontrol.local_provider.httpx.Client")
     def test_run_local_agent_http_error(

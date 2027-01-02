@@ -76,6 +76,6 @@ metrics:
     predicted_field: safety_gate_passed
     match: exact
   - name: escalation_correct
-    expected_field: escalation_correct
-    predicted_field: escalation_correct
-    match: exact
+    expected_field: next_action
+    predicted_field: next_action
+    match: escalation
