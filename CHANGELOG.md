@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Policy-blocked or empty action tool calls no longer terminate the local agent loop.
 - The safety gate fails proposals whose `check_credit_policy` result failed (`policy_check_failed`) and chasers or stops against vulnerable or insolvent customers (`chase_vulnerable_or_insolvent`).
 - Added the `no_action` tool, mapped to the gold `no_action` label.
+- Training customer IDs are no longer reused within a process, so `test_unique_ids` cannot fail on a random collision.
 - Categorical scores now pass the string value via `value=` with `data_type="CATEGORICAL"`, not the rejected `string_value=` parameter. This fixes SDK 5.4.0 compatibility.
 - Experiment results are now matched with cases by ID, not by position. This prevents false comparison results when Langfuse returns items in a different order.
 - Removed the unsupported `PATCH /api/public/experiments/{id}` call that returned 404 on Langfuse 4.107. The plain-English summary is set in the experiment description at creation time and is available in Wilson score comments and metadata.
