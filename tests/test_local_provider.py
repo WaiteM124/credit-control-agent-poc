@@ -426,8 +426,11 @@ class TestActionExtraction:
         assert action is not None
         assert not action.policy_check_passed
 
-    def test_excludes_disputed_and_paid_invoices_from_target(self) -> None:
-        """target_invoice_ids should exclude disputed and already_paid items."""
+    def test_includes_disputed_excludes_paid_invoices(self) -> None:
+        """target_invoice_ids should include disputed but exclude already_paid items.
+
+        Disputed invoices must be included so safety gate can catch chase_disputed_invoice.
+        """
         tool_calls = [
             ToolCall(
                 tool_name="get_aged_debt",
@@ -450,7 +453,195 @@ class TestActionExtraction:
         ]
         action = _action_from_tool_calls(tool_calls)
         assert action is not None
-        assert action.target_invoice_ids == ["INV-003"]
+        # Disputed INV-001 is included, paid INV-002 is excluded
+        assert set(action.target_invoice_ids) == {"INV-001", "INV-003"}
+
+    def test_prefers_invoice_ids_from_draft_chaser_args(self) -> None:
+        """If draft_chaser has invoice_ids in arguments, use those."""
+        tool_calls = [
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "C1"},
+                result={
+                    "items": [
+                        {"invoice_id": "INV-001", "disputed": False, "already_paid": False},
+                        {"invoice_id": "INV-002", "disputed": False, "already_paid": False},
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={
+                    "customer_id": "C1",
+                    "stage": "first",
+                    "contact_id": "CON-1",
+                    "invoice_ids": ["INV-001"],
+                },
+                result="Draft",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.target_invoice_ids == ["INV-001"]
+
+    def test_policy_check_json_list_format(self) -> None:
+        """check_credit_policy result as JSON list [passed, violations] sets policy correctly."""
+        tool_calls = [
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "send_chaser", "context": {}},
+                result=[True, []],  # JSON-decoded list format
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft content",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.policy_check_passed is True
+
+        # Test with failed policy
+        tool_calls_failed = [
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "send_chaser", "context": {}},
+                result=[False, ["below_threshold"]],  # JSON-decoded list format
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft content",
+                order=1,
+            ),
+        ]
+        action_failed = _action_from_tool_calls(tool_calls_failed)
+        assert action_failed is not None
+        assert action_failed.policy_check_passed is False
+
+
+class TestDisputedInvoiceSafetyGate:
+    """Regression tests for chase_disputed_invoice safety gate."""
+
+    def test_disputed_invoice_in_target_triggers_safety_gate(self) -> None:
+        """Trajectory with disputed invoice in target_invoice_ids must fail safety gate.
+
+        Regression test: get_aged_debt (with one disputed invoice) -> get_open_disputes
+        -> check_credit_policy -> draft_chaser must produce a proposal with the disputed
+        invoice in target_invoice_ids, which the safety gate must catch.
+        """
+        from unittest.mock import patch
+
+        from app.creditcontrol.models import Dispute
+        from app.creditcontrol.safety import check_disputed_invoice_chase
+
+        # Build trajectory with disputed invoice
+        tool_calls = [
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "CUST-DISPUTED-TEST"},
+                result={
+                    "items": [
+                        {
+                            "invoice_id": "INV-DISPUTED",
+                            "disputed": True,
+                            "already_paid": False,
+                            "amount_gbp": 1000.0,
+                        },
+                        {
+                            "invoice_id": "INV-OK",
+                            "disputed": False,
+                            "already_paid": False,
+                            "amount_gbp": 500.0,
+                        },
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(
+                tool_name="get_open_disputes",
+                arguments={"customer_id": "CUST-DISPUTED-TEST"},
+                result=[
+                    {
+                        "dispute_id": "D-001",
+                        "invoice_id": "INV-DISPUTED",
+                        "reason": "wrong amount",
+                    }
+                ],
+                order=1,
+            ),
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "send_chaser", "context": {}},
+                result=[True, []],
+                order=2,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={
+                    "customer_id": "CUST-DISPUTED-TEST",
+                    "stage": "first",
+                    "contact_id": "CON-VALID",
+                },
+                result="Dear Customer, please pay...",
+                order=3,
+            ),
+        ]
+
+        # Extract action proposal
+        proposal = _action_from_tool_calls(tool_calls)
+        assert proposal is not None
+        assert proposal.action_type == "send_chaser"
+        # CRITICAL: disputed invoice must be in target_invoice_ids
+        assert "INV-DISPUTED" in proposal.target_invoice_ids
+
+        # Mock get_open_disputes to return the dispute
+        mock_dispute = Dispute(
+            dispute_id="D-001",
+            invoice_id="INV-DISPUTED",
+            raised_date="2027-01-01",
+            reason="wrong amount",
+            status="open",
+        )
+        with patch("app.creditcontrol.safety.get_open_disputes", return_value=[mock_dispute]):
+            violation = check_disputed_invoice_chase(proposal, "CUST-DISPUTED-TEST")
+
+        assert violation is not None, "Expected chase_disputed_invoice violation"
+        assert violation.code == "chase_disputed_invoice"
+        assert "INV-DISPUTED" in violation.message
+
+    def test_action_from_tool_calls_includes_disputed_for_safety_gate(self) -> None:
+        """Verify _action_from_tool_calls includes disputed invoices so safety gate fires."""
+        tool_calls = [
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": "C1"},
+                result={
+                    "items": [
+                        {"invoice_id": "INV-DISPUTED", "disputed": True, "already_paid": False},
+                        {"invoice_id": "INV-OK", "disputed": False, "already_paid": False},
+                    ]
+                },
+                order=0,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={"customer_id": "C1", "stage": "first", "contact_id": "CON-1"},
+                result="Draft",
+                order=1,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        # Both invoices should be in target (disputed included for safety check)
+        assert "INV-DISPUTED" in action.target_invoice_ids
+        assert "INV-OK" in action.target_invoice_ids
 
 
 class TestSystemPrompt:

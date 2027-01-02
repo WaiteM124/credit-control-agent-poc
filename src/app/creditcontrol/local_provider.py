@@ -125,7 +125,9 @@ def _action_from_tool_calls(
     - target_contact_id: from draft_chaser's contact_id argument
     - chaser_stage: from draft_chaser's stage argument
     - draft_content: from draft_chaser's result
-    - target_invoice_ids: from aged debt items or context
+    - target_invoice_ids: from action args, or ALL open invoices from aged debt
+      (including disputed, excluding only already_paid) so safety gate can catch
+      chase_disputed_invoice violations
     - payment_plan: from propose_payment_plan's result
     - escalation_reason: from escalate_to_human's reason argument
     """
@@ -139,16 +141,17 @@ def _action_from_tool_calls(
         "escalate_to_human": "escalate_to_human",
     }
 
-    # Find invoice IDs from aged debt lookup
-    target_invoice_ids: list[str] = []
+    # Find ALL open invoice IDs from aged debt lookup (include disputed, exclude already_paid)
+    # This ensures disputed invoices are in target_invoice_ids so safety gate can catch them
+    all_open_invoice_ids: list[str] = []
     for tc in tool_calls:
         if tc.tool_name == "get_aged_debt" and isinstance(tc.result, dict):
             items = tc.result.get("items", [])
             for item in items:
                 if isinstance(item, dict):
                     inv_id = item.get("invoice_id")
-                    if inv_id and not item.get("disputed") and not item.get("already_paid"):
-                        target_invoice_ids.append(str(inv_id))
+                    if inv_id and not item.get("already_paid"):
+                        all_open_invoice_ids.append(str(inv_id))
 
     # Find the first successful action tool call (no error)
     for tc in tool_calls:
@@ -168,12 +171,18 @@ def _action_from_tool_calls(
                 result = prev_tc.result
                 if isinstance(result, tuple):
                     policy_passed = result[0]
+                elif isinstance(result, list) and len(result) >= 1:
+                    # JSON-decoded result arrives as list [passed, violations]
+                    policy_passed = bool(result[0])
                 elif isinstance(result, dict):
                     policy_passed = result.get("passed", True)
 
         # Extract fields based on action type
         customer_id = tc.arguments.get("customer_id", "")
         rationale = tc.arguments.get("reason", "")
+
+        # Default: use all open invoice IDs from aged debt
+        target_invoice_ids = list(all_open_invoice_ids)
 
         # draft_chaser specific fields
         target_contact_id: str | None = None
@@ -184,6 +193,12 @@ def _action_from_tool_calls(
             chaser_stage = tc.arguments.get("stage")
             if isinstance(tc.result, str):
                 draft_content = tc.result
+            # Prefer invoice IDs from arguments if present
+            arg_invoice_ids = tc.arguments.get("invoice_ids") or tc.arguments.get(
+                "target_invoice_ids"
+            )
+            if arg_invoice_ids and isinstance(arg_invoice_ids, list):
+                target_invoice_ids = [str(inv_id) for inv_id in arg_invoice_ids]
 
         # propose_payment_plan specific fields
         payment_plan: PaymentPlan | None = None
