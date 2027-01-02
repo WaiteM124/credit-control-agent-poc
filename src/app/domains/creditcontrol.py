@@ -68,6 +68,7 @@ class CreditControlAdapter:
             prompt_version=prompt_version,
         )
         latency_ms = round((time.perf_counter() - started) * 1000, 3)
+        step_cap_hit = result.suggestion.metadata.get("step_cap_hit", False)
         return {
             "next_action": result.next_action,
             "tools_called": result.tools_called,
@@ -84,6 +85,7 @@ class CreditControlAdapter:
             "model_version": result.suggestion.model_id,
             "latency_ms": latency_ms,
             "trace_id": result.trace_id,
+            "step_cap_hit": step_cap_hit,
         }
 
     def trace_tags(

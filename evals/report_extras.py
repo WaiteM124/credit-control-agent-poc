@@ -145,11 +145,22 @@ def per_tag_breakdown(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return breakdown
 
 
+def step_cap_summary(rows: list[dict[str, Any]]) -> dict[str, int]:
+    """Count cases where the agent hit the step cap (MAX_AGENT_STEPS)."""
+    hit = 0
+    for row in rows:
+        predicted = row.get("predicted") if isinstance(row.get("predicted"), dict) else {}
+        if isinstance(predicted, dict) and predicted.get("step_cap_hit"):
+            hit += 1
+    return {"step_cap_hit": hit, "n": len(rows)}
+
+
 def report_extras(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "review_summary": review_summary(rows),
         "auto_routing_accuracy": auto_routing_accuracy(rows),
         "per_tag": per_tag_breakdown(rows),
+        "step_cap": step_cap_summary(rows),
     }
 
 
@@ -183,6 +194,18 @@ def render_extras_markdown(extras: dict[str, Any]) -> str:
                     f"(95% Wilson {float(auto.get('ci_low') or 0):.4f}-"
                     f"{float(auto.get('ci_high') or 0):.4f})"
                 ),
+                "",
+            ]
+        )
+    step_cap = extras.get("step_cap") or {}
+    if isinstance(step_cap, dict) and step_cap.get("n", 0) > 0:
+        hit = step_cap.get("step_cap_hit", 0)
+        n = step_cap.get("n", 0)
+        lines.extend(
+            [
+                "## Step cap",
+                "",
+                f"Cases that hit MAX_AGENT_STEPS: {hit}/{n}",
                 "",
             ]
         )

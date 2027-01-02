@@ -167,6 +167,8 @@ class AgentSuggestion(BaseModel):
     cost_usd: float | None = None
     cost_gbp: float | None = None
     cost_label: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    latency_ms: float | None = None
 
 
 class WorkflowResult(BaseModel):

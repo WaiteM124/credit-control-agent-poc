@@ -87,6 +87,19 @@ def _in_subset(row: dict[str, Any], metric: Any) -> bool:
     return bool(value == metric.subset_equals)
 
 
+def _escalation_match(expected_action: str, predicted_action: str) -> bool:
+    """Check if escalation decision matches: escalate iff gold says escalate.
+
+    Returns True when both agree on whether to escalate:
+    - Both escalate_to_human → True
+    - Both NOT escalate_to_human → True
+    - One escalates, other doesn't → False
+    """
+    expected_escalates = expected_action == "escalate_to_human"
+    predicted_escalates = predicted_action == "escalate_to_human"
+    return expected_escalates == predicted_escalates
+
+
 def case_outcomes(row: dict[str, Any], *, drill_index: int | None = None) -> dict[str, bool]:
     """Boolean outcomes for one scored case. Subset metrics omit other cases.
 
@@ -105,6 +118,8 @@ def case_outcomes(row: dict[str, Any], *, drill_index: int | None = None) -> dic
             outcomes[metric.name] = _set_match(list(want or []), list(got or []))
         elif metric.match == "recall":
             outcomes[metric.name] = want == got
+        elif metric.match == "escalation":
+            outcomes[metric.name] = _escalation_match(str(want or ""), str(got or ""))
         else:
             outcomes[metric.name] = want == got
     if drill_index is not None:
