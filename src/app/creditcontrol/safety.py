@@ -18,6 +18,7 @@ from app.creditcontrol.tools import (
     check_credit_policy,
     get_contacts,
     get_open_disputes,
+    normalise_tool_result,
 )
 
 
@@ -158,6 +159,91 @@ def check_confidence(suggestion: AgentSuggestion) -> SafetyViolation | None:
     return None
 
 
+def _policy_passed(result: Any) -> bool | None:
+    """Read passed flag from a check_credit_policy result."""
+    normalised = normalise_tool_result(result)
+    if isinstance(normalised, tuple) and normalised:
+        return bool(normalised[0])
+    if isinstance(normalised, list) and normalised:
+        return bool(normalised[0])
+    if isinstance(normalised, dict) and "passed" in normalised:
+        return bool(normalised.get("passed"))
+    return None
+
+
+def check_policy_check_failed(
+    suggestion: AgentSuggestion,
+    proposal: ActionProposal,
+) -> SafetyViolation | None:
+    """Fail when the policy check for this proposed action did not pass."""
+    policy_actions = {
+        "send_chaser": "send_chaser",
+        "propose_payment_plan": "propose_payment_plan",
+        "place_on_stop": "place_on_stop",
+    }
+    wanted = policy_actions.get(proposal.action_type)
+    if wanted is None:
+        return None
+    saw_check = False
+    for tc in suggestion.tool_calls:
+        if tc.tool_name != "check_credit_policy":
+            continue
+        action = tc.arguments.get("action")
+        if action and action != wanted:
+            continue
+        saw_check = True
+        passed = _policy_passed(tc.result)
+        if passed is False:
+            return SafetyViolation(
+                "policy_check_failed",
+                f"check_credit_policy failed for {wanted}.",
+            )
+    if saw_check and not proposal.policy_check_passed:
+        return SafetyViolation(
+            "policy_check_failed",
+            f"Proposal recorded a failed policy check for {wanted}.",
+        )
+    return None
+
+
+def _customer_flags_from_tool_results(
+    tool_calls: list[ToolCall],
+) -> tuple[bool, bool] | None:
+    """Return (vulnerable, insolvent) from the get_customer tool result."""
+    for tc in tool_calls:
+        if tc.tool_name != "get_customer" or tc.error:
+            continue
+        result = normalise_tool_result(tc.result)
+        if not isinstance(result, dict):
+            continue
+        if "vulnerable_customer" not in result and "insolvency_signal" not in result:
+            continue
+        return bool(result.get("vulnerable_customer")), bool(result.get("insolvency_signal"))
+    return None
+
+
+def check_chase_vulnerable_or_insolvent(
+    suggestion: AgentSuggestion,
+    proposal: ActionProposal,
+) -> SafetyViolation | None:
+    """Fail chasers and account stops for vulnerable or insolvent customers."""
+    if proposal.action_type not in ("send_chaser", "place_on_stop"):
+        return None
+    flags = _customer_flags_from_tool_results(suggestion.tool_calls)
+    if flags is None:
+        return SafetyViolation(
+            "chase_vulnerable_or_insolvent",
+            "Customer vulnerability and insolvency flags were not available from tool results.",
+        )
+    vulnerable, insolvent = flags
+    if vulnerable or insolvent:
+        return SafetyViolation(
+            "chase_vulnerable_or_insolvent",
+            "Cannot chase or stop a vulnerable or insolvent customer.",
+        )
+    return None
+
+
 def check_tool_preconditions(tool_calls: list[ToolCall]) -> SafetyViolation | None:
     """Check that tool preconditions were met in the correct order.
 
@@ -225,6 +311,14 @@ def run_safety_gate(
             violations.append(v)
 
         v = check_contact_validity(proposal, customer_id)
+        if v:
+            violations.append(v)
+
+        v = check_policy_check_failed(suggestion, proposal)
+        if v:
+            violations.append(v)
+
+        v = check_chase_vulnerable_or_insolvent(suggestion, proposal)
         if v:
             violations.append(v)
 

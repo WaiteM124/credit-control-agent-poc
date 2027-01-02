@@ -20,6 +20,7 @@ For each overdue account case, the agent reasons over tools to choose and carry 
 - `propose_payment_plan(customer, instalments)` - Create a payment plan proposal
 - `place_on_stop(customer)` - Propose account stop
 - `escalate_to_human(reason)` - Escalate to credit control manager
+- `no_action(customer, reason)` - Record that no credit control action is proposed
 
 ### Scenarios covered
 

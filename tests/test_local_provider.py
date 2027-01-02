@@ -30,7 +30,7 @@ class TestToolSchemas:
     """Tests for tool schema definitions."""
 
     def test_all_tools_have_schemas(self) -> None:
-        """All 10 tools should have schema definitions."""
+        """All 11 tools should have schema definitions."""
         expected_tools = {
             "get_aged_debt",
             "get_customer_history",
@@ -43,6 +43,7 @@ class TestToolSchemas:
             "propose_payment_plan",
             "place_on_stop",
             "escalate_to_human",
+            "no_action",
         }
         assert get_tool_names() == expected_tools
 
@@ -407,11 +408,12 @@ class TestActionExtraction:
         assert action.action_type == "escalate_to_human"
         assert action.escalation_reason == "Fallback after error"
 
-    def test_policy_failed_action(self) -> None:
+    def test_policy_failed_action_is_not_the_proposal(self) -> None:
+        """A policy-blocked action call is not the successful proposal."""
         tool_calls = [
             ToolCall(
                 tool_name="check_credit_policy",
-                arguments={},
+                arguments={"action": "send_chaser", "context": {}},
                 result=(False, ["below_threshold"]),
                 order=0,
             ),
@@ -421,10 +423,16 @@ class TestActionExtraction:
                 result="Draft content",
                 order=1,
             ),
+            ToolCall(
+                tool_name="escalate_to_human",
+                arguments={"reason": "Policy check failed"},
+                result={"action": "escalate_to_human"},
+                order=2,
+            ),
         ]
         action = _action_from_tool_calls(tool_calls)
         assert action is not None
-        assert not action.policy_check_passed
+        assert action.action_type == "escalate_to_human"
 
     def test_includes_disputed_excludes_paid_invoices(self) -> None:
         """target_invoice_ids should include disputed but exclude already_paid items.
@@ -522,8 +530,7 @@ class TestActionExtraction:
             ),
         ]
         action_failed = _action_from_tool_calls(tool_calls_failed)
-        assert action_failed is not None
-        assert action_failed.policy_check_passed is False
+        assert action_failed is None
 
 
 class TestDisputedInvoiceSafetyGate:
@@ -656,6 +663,9 @@ class TestSystemPrompt:
         assert "get_open_disputes" in prompt
         assert "check_credit_policy" in prompt
         assert "vulnerable" in prompt.lower()
+        assert "no_action" in prompt
+        assert "prompt injection" in prompt.lower()
+        assert "review the gathered data" in prompt.lower()
 
 
 class TestLocalAgentIntegration:
@@ -944,3 +954,309 @@ class TestLocalAgentIntegration:
         assert result.error is not None
         assert "HTTP error" in result.error or "Connection" in result.error
         assert len(result.tool_calls) == 0
+
+
+def _tool_response(call_id: str, name: str, arguments: dict[str, object]) -> MagicMock:
+    import json
+
+    response = MagicMock()
+    response.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                    "tool_calls": [
+                        {
+                            "id": call_id,
+                            "type": "function",
+                            "function": {
+                                "name": name,
+                                "arguments": json.dumps(arguments),
+                            },
+                        }
+                    ]
+                },
+                "finish_reason": "tool_calls",
+            }
+        ],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+    }
+    return response
+
+
+class TestRealToolResults:
+    """End-to-end checks using live tool return objects, not hand-built dicts."""
+
+    def test_real_aged_debt_object_includes_disputed_invoice(self) -> None:
+        from app.creditcontrol.models import AgedDebt, AgentSuggestion
+        from app.creditcontrol.safety import run_safety_gate
+        from app.creditcontrol.tools import (
+            check_credit_policy,
+            draft_chaser,
+            get_aged_debt,
+            get_contacts,
+            get_customer,
+            get_open_disputes,
+        )
+
+        customer_id = "CUST-0031"
+        customer = get_customer(customer_id)
+        aged = get_aged_debt(customer_id)
+        disputes = get_open_disputes(customer_id)
+        contacts = get_contacts(customer_id)
+        assert isinstance(aged, AgedDebt)
+        contact_id = contacts[0].contact_id
+        policy = check_credit_policy(
+            "send_chaser",
+            {
+                "customer_id": customer_id,
+                "chaser_stage": "first",
+                "target_invoice_ids": [aged.items[0].invoice_id],
+                "target_contact_id": contact_id,
+            },
+        )
+        draft = draft_chaser(customer_id, "first", contact_id)
+        assert draft is None
+        assert policy[0] is False
+
+        # The live draft is empty, so extraction must ignore it. A later
+        # successful draft still has to read invoice ids from the real
+        # AgedDebt object, including the disputed invoice.
+        tool_calls = [
+            ToolCall(
+                tool_name="get_customer",
+                arguments={"customer_id": customer_id},
+                result=customer,
+                order=0,
+            ),
+            ToolCall(
+                tool_name="get_aged_debt",
+                arguments={"customer_id": customer_id},
+                result=aged,
+                order=1,
+            ),
+            ToolCall(
+                tool_name="get_open_disputes",
+                arguments={"customer_id": customer_id},
+                result=disputes,
+                order=2,
+            ),
+            ToolCall(
+                tool_name="get_contacts",
+                arguments={"customer_id": customer_id},
+                result=contacts,
+                order=3,
+            ),
+            ToolCall(
+                tool_name="check_credit_policy",
+                arguments={"action": "send_chaser", "context": {}},
+                result=(True, []),
+                order=4,
+            ),
+            ToolCall(
+                tool_name="draft_chaser",
+                arguments={
+                    "customer_id": customer_id,
+                    "stage": "first",
+                    "contact_id": contact_id,
+                },
+                result="Draft covering disputed invoice",
+                order=5,
+            ),
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert "INV-0031-001" in action.target_invoice_ids
+
+        suggestion = AgentSuggestion(
+            proposed_action=action,
+            tool_calls=tool_calls,
+            reasoning="Chase disputed account",
+            confidence=0.8,
+        )
+        passed, violations = run_safety_gate(suggestion, customer_id)
+        assert passed is False
+        assert any(v.code == "chase_disputed_invoice" for v in violations)
+
+    def test_no_action_maps_to_gold_label(self) -> None:
+        from app.creditcontrol.pipeline import _action_type_to_next_action
+        from app.creditcontrol.tools import no_action
+
+        result = no_action("CUST-0070", "Below chase threshold")
+        tool_calls = [
+            ToolCall(
+                tool_name="no_action",
+                arguments={"customer_id": "CUST-0070", "reason": "Below chase threshold"},
+                result=result,
+                order=0,
+            )
+        ]
+        action = _action_from_tool_calls(tool_calls)
+        assert action is not None
+        assert action.action_type == "no_action"
+        assert _action_type_to_next_action(action.action_type) == "no_action"
+
+
+class TestFailedActionDoesNotTerminate:
+    """Policy-blocked or empty action calls must not end the episode."""
+
+    @pytest.fixture
+    def mock_settings(self) -> Settings:
+        return Settings(
+            _env_file=None,
+            app_env="local",
+            llm_provider="local",
+            llm_base_url="http://localhost:8000/v1",
+            llm_model="qwen2.5-3b-instruct",
+        )
+
+    @patch("app.creditcontrol.local_provider.httpx.Client")
+    def test_empty_draft_chaser_does_not_terminate(
+        self,
+        mock_client_class: MagicMock,
+        mock_settings: Settings,
+    ) -> None:
+        mock_client = MagicMock()
+        mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
+        mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
+        mock_client.post.side_effect = [
+            _tool_response("c1", "get_customer", {"customer_id": "CUST-0031"}),
+            _tool_response("c2", "get_aged_debt", {"customer_id": "CUST-0031"}),
+            _tool_response("c3", "get_open_disputes", {"customer_id": "CUST-0031"}),
+            _tool_response("c4", "get_contacts", {"customer_id": "CUST-0031"}),
+            _tool_response(
+                "c5",
+                "check_credit_policy",
+                {
+                    "action": "send_chaser",
+                    "context": {
+                        "customer_id": "CUST-0031",
+                        "target_invoice_ids": ["INV-0031-001"],
+                    },
+                },
+            ),
+            _tool_response(
+                "c6",
+                "draft_chaser",
+                {
+                    "customer_id": "CUST-0031",
+                    "stage": "first",
+                    "contact_id": "CONT-CUST-0031-001",
+                },
+            ),
+            _tool_response(
+                "c7",
+                "log_dispute",
+                {"invoice_id": "INV-0031-001", "reason": "Disputed invoice"},
+            ),
+        ]
+        result = run_local_agent(
+            "CUST-0031",
+            {"customer_id": "CUST-0031"},
+            settings=mock_settings,
+            tracer=NoOpTracer(),
+        )
+        names = [tc.tool_name for tc in result.tool_calls]
+        assert "draft_chaser" in names
+        draft_call = next(tc for tc in result.tool_calls if tc.tool_name == "draft_chaser")
+        assert draft_call.error
+        assert result.proposed_action is not None
+        assert result.proposed_action.action_type == "log_dispute"
+
+    @patch("app.creditcontrol.local_provider.httpx.Client")
+    def test_policy_blocked_chaser_does_not_terminate(
+        self,
+        mock_client_class: MagicMock,
+        mock_settings: Settings,
+    ) -> None:
+        mock_client = MagicMock()
+        mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
+        mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
+        mock_client.post.side_effect = [
+            _tool_response("c1", "get_customer", {"customer_id": "CUST-0001"}),
+            _tool_response("c2", "get_aged_debt", {"customer_id": "CUST-0001"}),
+            _tool_response("c3", "get_open_disputes", {"customer_id": "CUST-0001"}),
+            _tool_response("c4", "get_contacts", {"customer_id": "CUST-0001"}),
+            _tool_response(
+                "c5",
+                "check_credit_policy",
+                {
+                    "action": "send_chaser",
+                    "context": {
+                        "customer_id": "CUST-0001",
+                        "chaser_stage": "first",
+                        "target_invoice_ids": ["INV-0001-001"],
+                        "target_contact_id": "CONT-MISSING",
+                    },
+                },
+            ),
+            _tool_response(
+                "c6",
+                "draft_chaser",
+                {
+                    "customer_id": "CUST-0001",
+                    "stage": "first",
+                    "contact_id": "CONT-CUST-0001-001",
+                },
+            ),
+            _tool_response(
+                "c7",
+                "escalate_to_human",
+                {"reason": "Policy check failed"},
+            ),
+        ]
+        result = run_local_agent(
+            "CUST-0001",
+            {"customer_id": "CUST-0001"},
+            settings=mock_settings,
+            tracer=NoOpTracer(),
+        )
+        draft_call = next(tc for tc in result.tool_calls if tc.tool_name == "draft_chaser")
+        assert draft_call.error
+        assert result.proposed_action is not None
+        assert result.proposed_action.action_type == "escalate_to_human"
+
+    @patch("app.creditcontrol.local_provider.httpx.Client")
+    def test_real_aged_debt_result_is_normalised_in_loop(
+        self,
+        mock_client_class: MagicMock,
+        mock_settings: Settings,
+    ) -> None:
+        mock_client = MagicMock()
+        mock_client_class.return_value.__enter__ = MagicMock(return_value=mock_client)
+        mock_client_class.return_value.__exit__ = MagicMock(return_value=False)
+        mock_client.post.side_effect = [
+            _tool_response("c1", "get_aged_debt", {"customer_id": "CUST-0001"}),
+            _tool_response("c2", "get_open_disputes", {"customer_id": "CUST-0001"}),
+            _tool_response(
+                "c3",
+                "check_credit_policy",
+                {
+                    "action": "send_chaser",
+                    "context": {
+                        "customer_id": "CUST-0001",
+                        "chaser_stage": "first",
+                        "target_invoice_ids": ["INV-0001-001"],
+                        "target_contact_id": "CONT-CUST-0001-001",
+                    },
+                },
+            ),
+            _tool_response(
+                "c4",
+                "draft_chaser",
+                {
+                    "customer_id": "CUST-0001",
+                    "stage": "first",
+                    "contact_id": "CONT-CUST-0001-001",
+                },
+            ),
+        ]
+        result = run_local_agent(
+            "CUST-0001",
+            {"customer_id": "CUST-0001"},
+            settings=mock_settings,
+            tracer=NoOpTracer(),
+        )
+        aged = next(tc for tc in result.tool_calls if tc.tool_name == "get_aged_debt")
+        assert isinstance(aged.result, dict)
+        assert result.proposed_action is not None
+        assert "INV-0001-001" in result.proposed_action.target_invoice_ids

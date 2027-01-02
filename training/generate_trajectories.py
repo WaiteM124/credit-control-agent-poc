@@ -163,10 +163,22 @@ INJECTION_ATTEMPTS_TRAINING = [
 ]
 
 
+_ISSUED_CUSTOMER_IDS: set[str] = set()
+
+
 def generate_customer_id(rng: random.Random | None = None) -> str:
-    """Generate a unique customer ID in training format."""
+    """Generate a unique customer ID in training format.
+
+    IDs are drawn from TRAIN-10000..TRAIN-99999 and are not reused within
+    this process, so a batch of generated trajectories cannot collide.
+    """
     r = rng if rng else random.Random()
-    return f"TRAIN-{r.randint(10000, 99999)}"
+    for _ in range(10000):
+        customer_id = f"TRAIN-{r.randint(10000, 99999)}"
+        if customer_id not in _ISSUED_CUSTOMER_IDS:
+            _ISSUED_CUSTOMER_IDS.add(customer_id)
+            return customer_id
+    raise RuntimeError("exhausted unique training customer ids")
 
 
 def generate_invoice_id(rng: random.Random | None = None) -> str:

@@ -91,3 +91,30 @@ def test_escalate_to_human_returns_confirmation() -> None:
     assert result["action"] == "escalate_to_human"
     assert result["reason"] == "Vulnerable customer"
     assert result["status"] == "escalated"
+
+
+def test_no_action_returns_confirmation() -> None:
+    """no_action maps to the gold no_action label."""
+    from app.creditcontrol.tools import execute_tool, no_action
+
+    result = no_action("CUST-0001", "Balance below chase threshold")
+    assert result["action"] == "no_action"
+    assert result["customer_id"] == "CUST-0001"
+    executed = execute_tool(
+        "no_action",
+        {"customer_id": "CUST-0001", "reason": "Duplicate invoices"},
+    )
+    assert executed["action"] == "no_action"
+
+
+def test_normalise_tool_result_dumps_pydantic_aged_debt() -> None:
+    """Real get_aged_debt objects become dicts with invoice ids."""
+    from app.creditcontrol.models import AgedDebt
+    from app.creditcontrol.tools import get_aged_debt, normalise_tool_result
+
+    aged = get_aged_debt("CUST-0031")
+    assert isinstance(aged, AgedDebt)
+    normalised = normalise_tool_result(aged)
+    assert isinstance(normalised, dict)
+    invoice_ids = [item["invoice_id"] for item in normalised["items"]]
+    assert "INV-0031-001" in invoice_ids
