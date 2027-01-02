@@ -1,0 +1,67 @@
+{
+  "customer_id": "GEN-ROMEO-017",
+  "name": "Romeo Maintenance Ltd",
+  "account_status": "active",
+  "credit_limit_gbp": 25000,
+  "current_balance_gbp": 890.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-017-001",
+      "name": "Sarah Thompson",
+      "role": "Accounts Payable",
+      "email": "s.thompson@romeomaint.example.test",
+      "phone": "0125 555 1717",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 890.0,
+    "items": [
+      {
+        "invoice_id": "GINV-017-001",
+        "invoice_date": "2026-11-10",
+        "due_date": "2026-12-10",
+        "days_overdue": 22,
+        "amount_gbp": 295.0,
+        "description": "Emergency repair call-out",
+        "disputed": false,
+        "already_paid": false
+      },
+      {
+        "invoice_id": "GINV-017-002",
+        "invoice_date": "2026-11-12",
+        "due_date": "2026-12-12",
+        "days_overdue": 20,
+        "amount_gbp": 315.0,
+        "description": "Parts and materials",
+        "disputed": false,
+        "already_paid": false
+      },
+      {
+        "invoice_id": "GINV-017-003",
+        "invoice_date": "2026-11-14",
+        "due_date": "2026-12-14",
+        "days_overdue": 18,
+        "amount_gbp": 280.0,
+        "description": "Follow-up inspection",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "fair",
+    "average_days_to_pay": 32,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": false,
+    "years_as_customer": 1,
+    "notes": null
+  },
+  "disputes": []
+}

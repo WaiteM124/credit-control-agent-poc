@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-ACME-001",
+  "name": "Acme Property Services",
+  "account_status": "active",
+  "credit_limit_gbp": 50000,
+  "current_balance_gbp": 1200.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-001-001",
+      "name": "Patricia Holmes",
+      "role": "Finance Director",
+      "email": "patricia.holmes@acmeprop.example.test",
+      "phone": "0121 555 1001",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 1200.0,
+    "items": [
+      {
+        "invoice_id": "GINV-001-001",
+        "invoice_date": "2026-11-17",
+        "due_date": "2026-12-17",
+        "days_overdue": 15,
+        "amount_gbp": 1200.0,
+        "description": "Facilities management services November",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "fair",
+    "average_days_to_pay": 35,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": false,
+    "years_as_customer": 2,
+    "notes": null
+  },
+  "disputes": []
+}

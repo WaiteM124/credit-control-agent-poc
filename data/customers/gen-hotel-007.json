@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-HOTEL-007",
+  "name": "Hotel Site Services",
+  "account_status": "active",
+  "credit_limit_gbp": 150000,
+  "current_balance_gbp": 72000.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-007-001",
+      "name": "Victoria Sterling",
+      "role": "Group Finance Controller",
+      "email": "v.sterling@hotelsite.example.test",
+      "phone": "020 555 7007",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 72000.0,
+    "items": [
+      {
+        "invoice_id": "GINV-007-001",
+        "invoice_date": "2026-10-01",
+        "due_date": "2026-11-01",
+        "days_overdue": 61,
+        "amount_gbp": 72000.0,
+        "description": "Hotel refurbishment project phase 2",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 45,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 8,
+    "notes": "Major account - requires director approval for any action"
+  },
+  "disputes": []
+}

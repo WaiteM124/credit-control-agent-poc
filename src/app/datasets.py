@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from app.domain_config import load_domain
 
-Split = Literal["dev", "holdout"]
+Split = Literal["dev", "holdout", "generalisation"]
 FORBID_HOLDOUT_ENV = "AP_EVAL_FORBID_HOLDOUT"
 DEFAULT_SUBSET_SEED = 0
 

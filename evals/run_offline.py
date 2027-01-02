@@ -413,7 +413,7 @@ def run_eval(
     settings = _settings(provider=provider, model=model, force_offline=force_offline)
     adapter = load_adapter()
     previous_forbid = os.environ.get("AP_EVAL_FORBID_HOLDOUT")
-    if split == "dev":
+    if split in ("dev", "generalisation"):
         forbid_holdout()
     try:
         return _run_eval_body(
@@ -431,7 +431,7 @@ def run_eval(
             progress=progress if progress is not None else (not force_offline),
         )
     finally:
-        if split == "dev":
+        if split in ("dev", "generalisation"):
             if previous_forbid is None:
                 os.environ.pop("AP_EVAL_FORBID_HOLDOUT", None)
             else:
@@ -545,16 +545,22 @@ def _run_eval_body(
     }
     warnings = threshold_warnings(proportions, thresholds) if split == "holdout" else []
     if force_offline:
-        note = (
-            "Offline scores are not real model quality. "
-            "The gate uses the locked holdout. "
-            "Synthetic cases are a regression fixture, not client gold."
-            if split == "holdout"
-            else (
+        if split == "holdout":
+            note = (
+                "Offline scores are not real model quality. "
+                "The gate uses the locked holdout. "
+                "Synthetic cases are a regression fixture, not client gold."
+            )
+        elif split == "generalisation":
+            note = (
+                "Generalisation split: hand-written cases with different phrasing. "
+                "These scores are not the gate. Offline scores are not real model quality."
+            )
+        else:
+            note = (
                 "Development split for inspection and tuning. "
                 "These scores are not the gate. Offline scores are not real model quality."
             )
-        )
     else:
         note = (
             f"Measured scores for provider {settings.llm_provider}. "
@@ -651,7 +657,7 @@ def main(argv: list[str] | None = None) -> int:
     from evals.drill import set_drill_from_cli
 
     parser = argparse.ArgumentParser(description="Offline eval gate")
-    parser.add_argument("--split", choices=["holdout", "dev"], default="holdout")
+    parser.add_argument("--split", choices=["holdout", "dev", "generalisation"], default="holdout")
     parser.add_argument(
         "--provider",
         choices=["offline", "local", "openai", "azure_openai"],
@@ -684,7 +690,13 @@ def main(argv: list[str] | None = None) -> int:
         degrade_fraction=args.drill_degrade_fraction,
         force_hard_fail=args.drill_force_hard_fail or None,
     )
-    split: Split = "dev" if args.split == "dev" else "holdout"
+    split: Split
+    if args.split == "dev":
+        split = "dev"
+    elif args.split == "generalisation":
+        split = "generalisation"
+    else:
+        split = "holdout"
 
     # Determine if this is an offline run (CI gate) or a live model baseline
     provider = args.provider
@@ -696,7 +708,12 @@ def main(argv: list[str] | None = None) -> int:
     report_stem = args.label
     if report_stem is None:
         if force_offline:
-            report_stem = "latest" if split == "holdout" else "dev"
+            if split == "holdout":
+                report_stem = "latest"
+            elif split == "generalisation":
+                report_stem = "generalisation"
+            else:
+                report_stem = "dev"
         else:
             report_stem = f"{provider}_{args.model or 'default'}"
 
@@ -716,6 +733,8 @@ def main(argv: list[str] | None = None) -> int:
             print("Eval gate passed.")
         else:
             print(f"Baseline eval complete. Report: evals/reports/{report_stem}.json")
+    elif split == "generalisation":
+        print(f"Generalisation split scored. Report: evals/reports/{report_stem}.json")
     else:
         print("Development split scored. This is not the gate.")
     return 0

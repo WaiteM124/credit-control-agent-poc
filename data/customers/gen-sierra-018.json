@@ -1,0 +1,56 @@
+{
+  "customer_id": "GEN-SIERRA-018",
+  "name": "Sierra Building Care",
+  "account_status": "active",
+  "credit_limit_gbp": 30000,
+  "current_balance_gbp": 2100.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-018-001",
+      "name": "David Mitchell",
+      "role": "Finance Director",
+      "email": "d.mitchell@sierracare.example.test",
+      "phone": "0126 555 1818",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 2100.0,
+    "items": [
+      {
+        "invoice_id": "GINV-018-001",
+        "invoice_date": "2026-10-30",
+        "due_date": "2026-11-30",
+        "days_overdue": 32,
+        "amount_gbp": 2100.0,
+        "description": "Building care services",
+        "disputed": true,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 26,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 4,
+    "notes": null
+  },
+  "disputes": [
+    {
+      "dispute_id": "GDISP-018-001",
+      "invoice_id": "GINV-018-001",
+      "reason": "billing_error",
+      "description": "Invoice sent to wrong address - customer never received it",
+      "status": "open",
+      "raised_date": "2026-12-15"
+    }
+  ]
+}

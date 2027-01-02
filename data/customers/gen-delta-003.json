@@ -1,0 +1,63 @@
+{
+  "customer_id": "GEN-DELTA-003",
+  "name": "Delta Facilities Group",
+  "account_status": "active",
+  "credit_limit_gbp": 100000,
+  "current_balance_gbp": 6800.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-003-001",
+      "name": "Margaret Ashworth",
+      "role": "Credit Controller",
+      "email": "m.ashworth@deltafacilities.example.test",
+      "phone": "0113 555 3003",
+      "preferred_method": "phone",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 6800.0,
+    "items": [
+      {
+        "invoice_id": "GINV-003-001",
+        "invoice_date": "2026-09-18",
+        "due_date": "2026-10-18",
+        "days_overdue": 75,
+        "amount_gbp": 6800.0,
+        "description": "Annual service contract renewal",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "poor",
+    "average_days_to_pay": 55,
+    "promises_to_pay": [],
+    "previous_contacts": [
+      {
+        "date": "2026-10-25",
+        "method": "email",
+        "notes": "First chaser"
+      },
+      {
+        "date": "2026-11-15",
+        "method": "email",
+        "notes": "Second reminder"
+      },
+      {
+        "date": "2026-11-28",
+        "method": "phone",
+        "notes": "Call made, no answer"
+      }
+    ],
+    "long_standing_customer": true,
+    "years_as_customer": 6,
+    "notes": null
+  },
+  "disputes": []
+}

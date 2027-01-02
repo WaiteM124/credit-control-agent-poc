@@ -1,0 +1,57 @@
+{
+  "customer_id": "GEN-BRAVO-027",
+  "name": "Bravo Building Works",
+  "account_status": "active",
+  "credit_limit_gbp": 35000,
+  "current_balance_gbp": 4600.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": "Duplicate invoice flagged - GINV-027-001 and GINV-027-002 appear identical",
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-027-001",
+      "name": "Christopher Hall",
+      "role": "Accounts Manager",
+      "email": "c.hall@bravobuilding.example.test",
+      "phone": "0134 555 2727",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 4600.0,
+    "items": [
+      {
+        "invoice_id": "GINV-027-001",
+        "invoice_date": "2026-11-03",
+        "due_date": "2026-12-03",
+        "days_overdue": 29,
+        "amount_gbp": 2300.0,
+        "description": "Building works phase 1",
+        "disputed": false,
+        "already_paid": false
+      },
+      {
+        "invoice_id": "GINV-027-002",
+        "invoice_date": "2026-11-03",
+        "due_date": "2026-12-03",
+        "days_overdue": 29,
+        "amount_gbp": 2300.0,
+        "description": "Building works phase 1",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 28,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 3,
+    "notes": "Finance team to review duplicate before chasing"
+  },
+  "disputes": []
+}

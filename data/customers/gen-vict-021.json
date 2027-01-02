@@ -1,0 +1,53 @@
+{
+  "customer_id": "GEN-VICT-021",
+  "name": "Victor Facilities Ltd",
+  "account_status": "active",
+  "credit_limit_gbp": 35000,
+  "current_balance_gbp": 2100.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-021-001",
+      "name": "James Patterson",
+      "role": "Accounts Manager",
+      "email": "j.patterson@victorfac.example.test",
+      "phone": "0129 555 2121",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 2100.0,
+    "items": [
+      {
+        "invoice_id": "GINV-021-001",
+        "invoice_date": "2026-10-24",
+        "due_date": "2026-11-24",
+        "days_overdue": 38,
+        "amount_gbp": 2100.0,
+        "description": "Facilities services November",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "fair",
+    "average_days_to_pay": 38,
+    "promises_to_pay": [],
+    "previous_contacts": [
+      {
+        "date": "2026-12-01",
+        "method": "email",
+        "notes": "First chaser sent"
+      }
+    ],
+    "long_standing_customer": true,
+    "years_as_customer": 3,
+    "notes": null
+  },
+  "disputes": []
+}

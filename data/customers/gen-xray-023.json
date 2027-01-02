@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-XRAY-023",
+  "name": "X-Ray Property Management",
+  "account_status": "active",
+  "credit_limit_gbp": 60000,
+  "current_balance_gbp": 8500.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": true,
+  "notes": "Administrator appointed 15th December 2026 - do not chase directly",
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-023-001",
+      "name": "Administrator Office",
+      "role": "Insolvency Practitioner",
+      "email": "admin@xrayproperty.example.test",
+      "phone": "0131 555 2323",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": "Administrator contact only"
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 8500.0,
+    "items": [
+      {
+        "invoice_id": "GINV-023-001",
+        "invoice_date": "2026-10-01",
+        "due_date": "2026-11-01",
+        "days_overdue": 61,
+        "amount_gbp": 8500.0,
+        "description": "Property management services Q3",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "poor",
+    "average_days_to_pay": 55,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 4,
+    "notes": "Company in administration - legal route only"
+  },
+  "disputes": []
+}

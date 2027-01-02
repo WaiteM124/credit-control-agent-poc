@@ -1,0 +1,47 @@
+{
+  "customer_id": "GEN-ALPHA-026",
+  "name": "Alpha Prime Facilities",
+  "account_status": "active",
+  "credit_limit_gbp": 200000,
+  "current_balance_gbp": 95000.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-026-001",
+      "name": "Nigel Richardson",
+      "role": "Group CFO",
+      "email": "n.richardson@alphaprime.example.test",
+      "phone": "020 555 2626",
+      "preferred_method": "email",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 95000.0,
+    "items": [
+      {
+        "invoice_id": "GINV-026-001",
+        "invoice_date": "2026-09-15",
+        "due_date": "2026-10-15",
+        "days_overdue": 78,
+        "amount_gbp": 95000.0,
+        "description": "Major facilities contract - phased project",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "good",
+    "average_days_to_pay": 40,
+    "promises_to_pay": [],
+    "previous_contacts": [],
+    "long_standing_customer": true,
+    "years_as_customer": 10,
+    "notes": "Strategic account - director approval for any escalation"
+  },
+  "disputes": []
+}

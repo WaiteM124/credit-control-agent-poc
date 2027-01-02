@@ -1,0 +1,60 @@
+{
+  "customer_id": "GEN-INDIA-008",
+  "name": "India Maintenance Co",
+  "account_status": "active",
+  "credit_limit_gbp": 35000,
+  "current_balance_gbp": 4100.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-008-001",
+      "name": "Benjamin Crawford",
+      "role": "Accounts Payable Manager",
+      "email": "b.crawford@indiamaint.example.test",
+      "phone": "0131 555 8008",
+      "preferred_method": "phone",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 4100.0,
+    "items": [
+      {
+        "invoice_id": "GINV-008-001",
+        "invoice_date": "2026-10-10",
+        "due_date": "2026-11-10",
+        "days_overdue": 52,
+        "amount_gbp": 4100.0,
+        "description": "Maintenance contract Q3",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "poor",
+    "average_days_to_pay": 50,
+    "promises_to_pay": [
+      {
+        "promise_date": "2026-11-25",
+        "promised_amount_gbp": 4100.0,
+        "promised_by_date": "2026-12-01",
+        "kept": false
+      }
+    ],
+    "previous_contacts": [
+      {
+        "date": "2026-11-20",
+        "method": "phone",
+        "notes": "Promise to pay by Dec 1st"
+      }
+    ],
+    "long_standing_customer": true,
+    "years_as_customer": 4,
+    "notes": "Broken promise - escalate"
+  },
+  "disputes": []
+}

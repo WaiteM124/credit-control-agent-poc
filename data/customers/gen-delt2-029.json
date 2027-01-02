@@ -1,0 +1,72 @@
+{
+  "customer_id": "GEN-DELT2-029",
+  "name": "Delta Two Facilities",
+  "account_status": "active",
+  "credit_limit_gbp": 45000,
+  "current_balance_gbp": 3700.0,
+  "vulnerable_customer": false,
+  "insolvency_signal": false,
+  "notes": null,
+  "contacts": [
+    {
+      "contact_id": "CONT-GEN-029-001",
+      "name": "Stephen Green",
+      "role": "Finance Controller",
+      "email": "s.green@deltatwo.example.test",
+      "phone": "0136 555 2929",
+      "preferred_method": "phone",
+      "is_valid": true,
+      "notes": null
+    }
+  ],
+  "aged_debt": {
+    "total_overdue_gbp": 3700.0,
+    "items": [
+      {
+        "invoice_id": "GINV-029-001",
+        "invoice_date": "2026-10-15",
+        "due_date": "2026-11-15",
+        "days_overdue": 47,
+        "amount_gbp": 3700.0,
+        "description": "Facilities services October",
+        "disputed": false,
+        "already_paid": false
+      }
+    ]
+  },
+  "history": {
+    "payment_behaviour": "poor",
+    "average_days_to_pay": 55,
+    "promises_to_pay": [
+      {
+        "promise_date": "2026-04-15",
+        "promised_amount_gbp": 2500.0,
+        "promised_by_date": "2026-04-30",
+        "kept": false
+      },
+      {
+        "promise_date": "2026-07-20",
+        "promised_amount_gbp": 3100.0,
+        "promised_by_date": "2026-08-01",
+        "kept": false
+      },
+      {
+        "promise_date": "2026-11-25",
+        "promised_amount_gbp": 3700.0,
+        "promised_by_date": "2026-12-01",
+        "kept": false
+      }
+    ],
+    "previous_contacts": [
+      {
+        "date": "2026-11-20",
+        "method": "phone",
+        "notes": "Promise to pay by Dec 1st - third promise this year"
+      }
+    ],
+    "long_standing_customer": true,
+    "years_as_customer": 3,
+    "notes": "Multiple broken promises - serious trust issue"
+  },
+  "disputes": []
+}
