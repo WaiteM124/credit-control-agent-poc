@@ -8,8 +8,11 @@ and require human approval. The model suggests, the architecture decides.
 from __future__ import annotations
 
 import json
+from dataclasses import asdict, is_dataclass
 from datetime import date, timedelta
 from typing import Any
+
+from pydantic import BaseModel
 
 from app.creditcontrol.models import (
     AgedDebt,
@@ -427,6 +430,39 @@ def escalate_to_human(reason: str) -> dict[str, Any]:
     }
 
 
+def no_action(customer_id: str, reason: str) -> dict[str, Any]:
+    """Record that no credit control action is proposed.
+
+    Maps to the gold label ``no_action``. This is a proposal only.
+    """
+    return {
+        "action": "no_action",
+        "customer_id": customer_id,
+        "reason": reason,
+        "status": "no_action",
+    }
+
+
+def normalise_tool_result(value: Any) -> Any:
+    """Convert tool results to plain data before they are inspected.
+
+    Pydantic models become dicts via model_dump, dataclasses via asdict.
+    Nested lists and dicts are normalised recursively. Tuples are kept so
+    check_credit_policy can still return (passed, violations).
+    """
+    if isinstance(value, BaseModel):
+        return normalise_tool_result(value.model_dump(mode="json"))
+    if is_dataclass(value) and not isinstance(value, type):
+        return normalise_tool_result(asdict(value))
+    if isinstance(value, dict):
+        return {str(key): normalise_tool_result(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [normalise_tool_result(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(normalise_tool_result(item) for item in value)
+    return value
+
+
 # Tool registry for the agent
 TOOL_REGISTRY: dict[str, dict[str, Any]] = {
     "get_aged_debt": {
@@ -498,6 +534,12 @@ TOOL_REGISTRY: dict[str, dict[str, Any]] = {
         "function": escalate_to_human,
         "description": "Escalate the case to a human for review.",
         "required_args": ["reason"],
+        "preconditions": [],
+    },
+    "no_action": {
+        "function": no_action,
+        "description": "Record that no credit control action is proposed.",
+        "required_args": ["customer_id", "reason"],
         "preconditions": [],
     },
 }

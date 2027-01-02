@@ -287,6 +287,32 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "no_action",
+            "description": (
+                "Record that no credit control action is proposed. Use when the "
+                "balance is below the chase threshold, invoices are duplicates, "
+                "or there is no chaseable debt and no dispute to log."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "customer_id": {
+                        "type": "string",
+                        "description": "The unique customer identifier.",
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Why no action is proposed.",
+                    },
+                },
+                "required": ["customer_id", "reason"],
+                "additionalProperties": False,
+            },
+        },
+    },
 ]
 
 
