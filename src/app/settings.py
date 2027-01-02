@@ -27,7 +27,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_env: Environment
+    app_env: Environment = "local"
     log_level: str = "INFO"
     app_release: str = "0.2.0"
     llm_provider: LlmProvider = "offline"

@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any
 
-from app.langfuse_setup import _summarise_dashboard_report, try_dashboards
+from app.langfuse_setup import (
+    _approval_basis_categories,
+    _decision_categories,
+    _summarise_dashboard_report,
+    try_dashboards,
+)
 
 
 def test_summarise_dashboard_report_counts_actions() -> None:
@@ -96,3 +102,35 @@ def test_try_dashboards_catches_generic_exception(monkeypatch: Any) -> None:
     assert result["failed"] is True
     assert result["automated"] is False
     assert "unexpected failure" in result["detail"]
+
+
+def test_decision_categories_have_unique_labels_and_values() -> None:
+    """Every category in the decision score config must have unique labels and values.
+
+    Langfuse rejects POST /api/public/score-configs with duplicate category values.
+    """
+    categories = _decision_categories()
+    labels = [c["label"] for c in categories]
+    values = [c["value"] for c in categories]
+
+    dup_labels = [label for label, count in Counter(labels).items() if count > 1]
+    dup_values = [value for value, count in Counter(values).items() if count > 1]
+
+    assert not dup_labels, f"Duplicate labels in decision categories: {dup_labels}"
+    assert not dup_values, f"Duplicate values in decision categories: {dup_values}"
+
+
+def test_approval_basis_categories_have_unique_labels_and_values() -> None:
+    """Every category in the approval_basis score config must have unique labels and values.
+
+    Langfuse rejects POST /api/public/score-configs with duplicate category values.
+    """
+    categories = _approval_basis_categories()
+    labels = [c["label"] for c in categories]
+    values = [c["value"] for c in categories]
+
+    dup_labels = [label for label, count in Counter(labels).items() if count > 1]
+    dup_values = [value for value, count in Counter(values).items() if count > 1]
+
+    assert not dup_labels, f"Duplicate labels in approval_basis categories: {dup_labels}"
+    assert not dup_values, f"Duplicate values in approval_basis categories: {dup_values}"

@@ -19,10 +19,17 @@ def _example_env_keys(path: Path) -> set[str]:
     return keys
 
 
-def test_settings_fail_closed_when_app_env_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_settings_defaults_to_local_when_app_env_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """app_env defaults to 'local' when APP_ENV is not set.
+
+    This allows langfuse_setup and dashboards to run without requiring
+    APP_ENV, matching cash-application-poc's behaviour.
+    """
     monkeypatch.delenv("APP_ENV", raising=False)
-    with pytest.raises(ValidationError):
-        Settings(_env_file=None)
+    settings = Settings(_env_file=None)
+    assert settings.app_env == "local"
 
 
 def test_settings_fail_closed_without_llm_key_in_production(
