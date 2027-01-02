@@ -107,24 +107,57 @@ def _decision_categories() -> list[dict[str, Any]]:
 
 
 def _approval_basis_categories() -> list[dict[str, Any]]:
+    """Build categorical score values for approval_basis.
+
+    Each category needs a unique integer value. We use explicit mappings
+    for all known categories rather than index-based fallbacks to avoid
+    collisions (e.g. -8 appearing twice).
+    """
     labels = load_domain().approval_basis_categories
     known = {
+        # Cash application domain
         "deterministic": 1,
-        "blocked_invalid_amount": 0,
-        "blocked_amount_limit": -1,
-        "blocked_vague": -2,
-        "blocked_score": -3,
-        "blocked_margin": -4,
-        "blocked_code_mismatch": -5,
-        "blocked_rationale": -6,
-        "blocked_self_consistency": -7,
-        "blocked_confidence": -8,
-        "blocked_schema": -9,
-        "blocked_other": -10,
+        "blocked_invalid_amount": -1,
+        "blocked_amount_limit": -2,
+        "blocked_vague": -3,
+        "blocked_score": -4,
+        "blocked_margin": -5,
+        "blocked_code_mismatch": -6,
+        "blocked_rationale": -7,
+        "blocked_self_consistency": -8,
+        "blocked_confidence": -9,
+        "blocked_schema": -10,
+        "blocked_other": -11,
+        # Credit control domain
+        "policy_approved": 2,
+        "blocked_disputed_invoice": -12,
+        "blocked_policy_violation": -13,
+        "blocked_wrong_contact": -14,
+        "blocked_vulnerable_customer": -15,
+        "blocked_insolvency_signal": -16,
+        "blocked_injection_detected": -17,
+        "blocked_below_threshold": -18,
+        "blocked_missing_data": -19,
+        "blocked_invalid_tool_call": -20,
+        "blocked_precondition_failed": -21,
     }
     categories: list[dict[str, Any]] = []
-    for index, label in enumerate(labels):
-        value = known[label] if label in known else -index
+    used_values: set[int] = set()
+    next_fallback = -100
+    for label in labels:
+        if label in known:
+            value = known[label]
+        else:
+            while next_fallback in used_values or next_fallback in known.values():
+                next_fallback -= 1
+            value = next_fallback
+            next_fallback -= 1
+        if value in used_values:
+            raise ValueError(
+                f"Duplicate category value {value} for label {label!r}. "
+                "Update the known dict in _approval_basis_categories()."
+            )
+        used_values.add(value)
         categories.append({"label": label, "value": value})
     return categories
 
